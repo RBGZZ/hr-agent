@@ -1,0 +1,20 @@
+llm:
+  provider: mock  # 默认 mock，生产改为 deepseek
+  deepseek:
+    api_key: "${DEEPSEEK_API_KEY}"
+    base_url: "https://api.deepseek.com/v1"
+    model: "deepseek-chat"
+  mock: {}
+
+agent:
+  scene_confidence_threshold: 0.7
+  conversation_context_limit: 20
+  max_tool_retries: 3
+
+mcp:
+  boss_api_endpoint: ""
+  boss_api_key: ""
+
+logging:
+  level: "INFO"
+  audit_log_path: "logs/audit.log"

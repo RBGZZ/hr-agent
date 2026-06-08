@@ -1,0 +1,101 @@
+# 阶段 × 场景 → 工具列表 路由矩阵
+# msg  = send_message / get_conversation_history
+# scr  = get_candidate_resume + match_jd
+# inv  = schedule_interview
+# —    = 不支持
+
+matrix:
+  new_greeting:
+    greeting: [send_message]
+    salary_talk: [send_message]
+    resume_screen: []
+    interview_invite: []
+    interview_feedback: []
+    follow_up: []
+    objection_handle: []
+    info_query: [send_message]
+    general_chat: [send_message]
+
+  communicating:
+    greeting: [send_message]
+    salary_talk: [send_message]
+    ask_resume: [send_message]
+    resume_screen: []
+    interview_invite: []
+    interview_feedback: []
+    follow_up: [send_message]
+    objection_handle: [send_message]
+    info_query: [send_message]
+    general_chat: [send_message]
+
+  resume_sent:
+    greeting: []
+    salary_talk: []
+    ask_resume: []
+    resume_screen: [get_candidate_resume, match_jd]
+    interview_invite: []
+    interview_feedback: []
+    follow_up: []
+    objection_handle: []
+    info_query: []
+    general_chat: [send_message]
+
+  screening:
+    greeting: []
+    salary_talk: []
+    ask_resume: []
+    resume_screen: [get_candidate_resume, match_jd]
+    interview_invite: [schedule_interview]
+    interview_feedback: []
+    follow_up: []
+    objection_handle: []
+    info_query: []
+    general_chat: [send_message]
+
+  pending_interview:
+    greeting: []
+    salary_talk: []
+    ask_resume: []
+    resume_screen: []
+    interview_invite: [schedule_interview]
+    interview_feedback: []
+    follow_up: [send_message]
+    objection_handle: []
+    info_query: []
+    general_chat: [send_message]
+
+  interviewed:
+    greeting: []
+    salary_talk: [send_message]
+    ask_resume: []
+    resume_screen: [get_candidate_resume, match_jd]
+    interview_invite: []
+    interview_feedback: [get_interview_feedback]
+    follow_up: [send_message]
+    objection_handle: []
+    info_query: []
+    general_chat: [send_message]
+
+  offer_pending:
+    greeting: []
+    salary_talk: []
+    ask_resume: []
+    resume_screen: []
+    interview_invite: []
+    interview_feedback: []
+    follow_up: [send_message]
+    objection_handle: []
+    info_query: []
+    general_chat: [send_message]
+
+  eliminated:
+    greeting: []
+    salary_talk: []
+    ask_resume: []
+    resume_screen: []
+    interview_invite: []
+    interview_feedback: []
+    follow_up: []
+    objection_handle: []
+    info_query: []
+    general_chat: []
