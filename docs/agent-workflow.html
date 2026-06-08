@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOSS直聘招聘人事 Agent — 工作流程</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --border: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --green: #4ade80;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --purple: #a78bfa;
+    --orange: #fb923c;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 24px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .subtitle { text-align: center; color: var(--muted); margin-bottom: 40px; }
+
+  /* Flow Diagram */
+  .flow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+    align-items: center;
+    margin-bottom: 40px;
+    padding: 24px;
+    background: var(--surface);
+    border-radius: 16px;
+    border: 1px solid var(--border);
+  }
+  .node {
+    padding: 16px 24px;
+    border-radius: 12px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.85rem;
+    min-width: 120px;
+    position: relative;
+  }
+  .node small { display: block; font-weight: 400; font-size: 0.7rem; opacity: 0.8; margin-top: 4px; }
+  .n-entry { background: #1e40af; border: 1px solid #3b82f6; }
+  .n-router { background: #7c3aed; border: 1px solid #a78bfa; }
+  .n-tools { background: #0e7490; border: 1px solid #22d3ee; }
+  .n-score { background: #b45309; border: 1px solid var(--orange); }
+  .n-response { background: #15803d; border: 1px solid var(--green); }
+  .n-end { background: #4c1d95; border: 1px solid var(--purple); }
+  .decision {
+    padding: 12px 16px;
+    border-radius: 8px;
+    background: transparent;
+    border: 2px dashed var(--yellow);
+    color: var(--yellow);
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    transform: rotate(0);
+  }
+  .arrow {
+    color: var(--muted);
+    font-size: 1.4rem;
+    font-weight: 300;
+  }
+  .arrow-curve {
+    color: var(--yellow);
+    font-size: 0.75rem;
+    position: absolute;
+  }
+
+  /* Section cards */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    margin-bottom: 28px;
+  }
+  .section h2 {
+    font-size: 1.2rem;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section h2 .icon { font-size: 1.4rem; }
+
+  /* Grid layouts */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+  .card {
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .card h3 { font-size: 0.9rem; margin-bottom: 10px; }
+  .card p, .card li { font-size: 0.8rem; color: var(--muted); }
+  .card ul { padding-left: 18px; }
+
+  /* Route Table */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+  th, td {
+    padding: 8px 12px;
+    text-align: center;
+    border: 1px solid var(--border);
+  }
+  th { background: #1e293b; color: var(--accent); font-weight: 600; }
+  th:first-child { text-align: left; min-width: 130px; }
+  td:first-child { text-align: left; font-weight: 600; color: var(--text); }
+  .hit { background: #064e3b; color: var(--green); font-weight: 600; }
+  .miss { color: #475569; }
+
+  /* Tag */
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.7rem;
+    font-weight: 600;
+  }
+  .tag-green { background: #064e3b; color: var(--green); }
+  .tag-blue { background: #1e3a5f; color: var(--accent); }
+  .tag-purple { background: #3b1f6e; color: var(--purple); }
+  .tag-orange { background: #5c2d0a; color: var(--orange); }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .flow { flex-direction: column; }
+    .arrow { transform: rotate(90deg); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>BOSS直聘招聘人事 Agent</h1>
+<p class="subtitle">LangGraph + MCP + DeepSeek &middot; 场景感知 &middot; 精准工具调用 &middot; 智能回复</p>
+
+<!-- ====== FLOW DIAGRAM ====== -->
+<div class="flow">
+  <div class="node n-entry">① EntryNode<small>会话初始化<br/>加载状态 & 对话</small></div>
+  <div class="arrow">→</div>
+  <div class="node n-router">② SceneRouterNode ⭐<small>LLM 场景识别<br/>stage × conversation</small></div>
+  <div class="arrow">→</div>
+  <div class="node n-tools">③ ToolDispatcherNode<small>查询路由矩阵<br/>调用 MCP 工具</small></div>
+  <div class="arrow">→</div>
+  <div class="decision">需要评分?<br/>resume_screen<br/>interview_feedback</div>
+  <div style="display:flex;flex-direction:column;gap:8px;align-items:center;">
+    <span style="font-size:0.7rem;color:var(--green);">Yes ↓</span>
+    <div class="node n-score">④ ScoreNode<small>LLM 语义评分<br/>scoreCandidate()</small></div>
+    <span style="font-size:0.7rem;color:var(--muted);">No →</span>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node n-response">⑤ ResponseNode<small>生成最终回复<br/>模板 + LLM</small></div>
+  <div class="arrow">→</div>
+  <div class="decision">继续?<br/>有未处理事件<br/>或批量操作</div>
+  <div style="display:flex;flex-direction:column;gap:8px;align-items:center;">
+    <span style="font-size:0.7rem;color:var(--yellow);">Yes → ②</span>
+    <span style="font-size:0.7rem;color:var(--muted);margin-top:6px;">No ↓</span>
+    <div class="node n-end">⑥ EndNode<small>持久化 & 返回</small></div>
+  </div>
+</div>
+
+<!-- ====== NODE DETAILS ====== -->
+<div class="section">
+  <h2><span class="icon">⚙️</span> 6 个运行时节点详解</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h3><span class="tag tag-blue">① EntryNode</span></h3>
+      <p><strong>触发：</strong>HR 输入 / 候选人新消息</p>
+      <ul>
+        <li>加载候选人状态 (Mock DB)</li>
+        <li>获取最近对话历史</li>
+        <li>合并新消息到 conversation</li>
+        <li>初始化缺失的 State 字段</li>
+      </ul>
+      <p style="margin-top:8px"><strong>工具：</strong><code>get_candidate_state</code> <code>get_conversation_history</code></p>
+    </div>
+    <div class="card">
+      <h3><span class="tag tag-purple">② SceneRouterNode</span></h3>
+      <p><strong>核心决策节点</strong></p>
+      <ul>
+        <li>输入：<code>current_stage</code> + 最近 N 条对话</li>
+        <li>LLM (DeepSeek) 做场景识别</li>
+        <li>输出：scene_type, confidence, intent</li>
+        <li>confidence &lt; 0.7 → 标记需 HR 确认</li>
+      </ul>
+      <p style="margin-top:8px"><strong>无 LLM 时：</strong>关键词规则兜底</p>
+    </div>
+    <div class="card">
+      <h3><span class="tag tag-green">③ ToolDispatcherNode</span></h3>
+      <ul>
+        <li>查询路由矩阵 (stage × scene → tools)</li>
+        <li>依次调用 MCP 工具 (当前 Mock)</li>
+        <li>检测阶段迁移条件</li>
+        <li>记录 tool_call_log</li>
+      </ul>
+      <p style="margin-top:8px"><strong>迁移示例：</strong>schedule_interview 成功 → pending_interview</p>
+    </div>
+    <div class="card">
+      <h3><span class="tag tag-orange">④ ScoreNode</span></h3>
+      <p><strong>条件触发：</strong></p>
+      <ul>
+        <li>screening + resume_screen → JD匹配度 + 综合评分</li>
+        <li>interviewed + interview_feedback → 面试表现评分</li>
+        <li>输出结构化：score / reasons / highlights / concerns</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="tag tag-green">⑤ ResponseNode</span></h3>
+      <ul>
+        <li>收集上下文：tools + scores + scene</li>
+        <li>加载回复策略模板 (YAML)</li>
+        <li>LLM 生成最终回复</li>
+        <li>低置信度 → 附加 "请确认" 警告</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="tag tag-purple">⑥ EndNode</span></h3>
+      <ul>
+        <li>持久化 AgentState</li>
+        <li>记录 audit log</li>
+        <li>返回 pending_response</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ====== ARCHITECTURE ====== -->
+<div class="section">
+  <h2><span class="icon">🏗️</span> 四层架构</h2>
+  <div class="grid-4">
+    <div class="card">
+      <h3>接入层</h3>
+      <p>CLI (当前)<br/>Web Chat (预留)<br/>飞书/企微 Bot (预留)</p>
+    </div>
+    <div class="card">
+      <h3>LangGraph 编排层</h3>
+      <p>StateGraph<br/>6 Nodes + 3 条件边<br/>MemorySaver 状态持久化</p>
+    </div>
+    <div class="card">
+      <h3>MCP 工具层</h3>
+      <p>17 个 Mock 工具<br/>5 大功能域<br/>接口预留真实 API 对接</p>
+    </div>
+    <div class="card">
+      <h3>LLM Provider 层</h3>
+      <p>ILLMProvider 接口<br/>DeepSeek (当前)<br/>OpenAI / Claude (预留)</p>
+    </div>
+  </div>
+</div>
+
+<!-- ====== STATE SCHEMA ====== -->
+<div class="section">
+  <h2><span class="icon">📦</span> AgentState 数据结构</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h3>🔑 会话身份</h3>
+      <ul>
+        <li><code>candidate_id</code> — 候选人唯一标识</li>
+        <li><code>hr_id</code> — HR 操作者标识</li>
+        <li><code>thread_id</code> — LangGraph 线程隔离</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>👤 候选人快照</h3>
+      <ul>
+        <li><code>candidate_name</code> — 姓名</li>
+        <li><code>current_stage</code> — 当前招聘阶段</li>
+        <li><code>stage_history</code> — 阶段变更历史</li>
+        <li><code>tags</code> — HR 打的标签</li>
+        <li><code>resume_summary</code> — 简历结构化摘要</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>💬 对话上下文</h3>
+      <ul>
+        <li><code>conversation</code> — 最近 N 条对话</li>
+        <li><code>last_hr_input</code> — HR 最新输入</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>🎯 场景识别</h3>
+      <ul>
+        <li><code>detected_scene</code> — 识别到的场景</li>
+        <li><code>scene_confidence</code> — 置信度 0~1</li>
+        <li><code>intent</code> — 意图来源</li>
+        <li><code>needs_hr_confirm</code> — 是否需确认</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>🛠️ 工具调用</h3>
+      <ul>
+        <li><code>tool_results</code> — 所有工具返回</li>
+        <li><code>tool_call_log</code> — 调用历史</li>
+        <li><code>pending_tools</code> — 待调用列表</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>⭐ 评分 & 输出</h3>
+      <ul>
+        <li><code>scores</code> — 各阶段评分记录</li>
+        <li><code>match_result</code> — JD 匹配结果</li>
+        <li><code>pending_response</code> — 最终回复</li>
+        <li><code>error</code> — 错误信息</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ====== ROUTE MATRIX ====== -->
+<div class="section">
+  <h2><span class="icon">🗺️</span> 阶段 × 场景 路由矩阵</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>阶段 ↓ / 场景 →</th>
+          <th>打招呼</th><th>聊薪资</th><th>要简历</th><th>筛简历</th><th>约面试</th><th>面试反馈</th><th>跟进</th><th>异议处理</th><th>信息咨询</th><th>闲聊</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>new_greeting</td>
+          <td class="hit">msg</td><td class="hit">msg</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td><td class="hit">msg</td>
+        </tr>
+        <tr>
+          <td>communicating</td>
+          <td class="hit">msg</td><td class="hit">msg</td><td class="hit">msg</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td><td class="hit">msg</td><td class="hit">msg</td><td class="hit">msg</td>
+        </tr>
+        <tr>
+          <td>resume_sent</td>
+          <td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">scr</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td>
+        </tr>
+        <tr>
+          <td>screening</td>
+          <td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">scr</td><td class="hit">inv</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td>
+        </tr>
+        <tr>
+          <td>pending_interview</td>
+          <td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">inv</td><td class="miss">—</td><td class="hit">msg</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td>
+        </tr>
+        <tr>
+          <td>interviewed</td>
+          <td class="miss">—</td><td class="hit">msg</td><td class="miss">—</td><td class="hit">scr</td><td class="miss">—</td><td class="hit">fb</td><td class="hit">msg</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div style="margin-top:16px;display:flex;gap:24px;font-size:0.78rem;">
+    <span><span class="tag tag-green">msg</span> = send_message / get_conversation_history</span>
+    <span><span class="tag tag-orange">scr</span> = get_candidate_resume + match_jd + scoreCandidate</span>
+    <span><span class="tag tag-purple">inv</span> = schedule_interview</span>
+    <span><span class="tag tag-blue">fb</span> = get_interview_feedback</span>
+  </div>
+</div>
+
+<!-- ====== MCP TOOLS ====== -->
+<div class="section">
+  <h2><span class="icon">🔧</span> MCP 工具清单 (17 个 · 全部 Mock)</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h3>👤 候选人操作 (5)</h3>
+      <ul>
+        <li><code>get_candidate_state</code></li>
+        <li><code>search_candidates</code></li>
+        <li><code>update_candidate_stage</code></li>
+        <li><code>add_candidate_tag</code></li>
+        <li><code>get_candidate_resume</code></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>💬 沟通操作 (3)</h3>
+      <ul>
+        <li><code>send_message</code></li>
+        <li><code>get_conversation_history</code></li>
+        <li><code>send_greeting</code></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>📄 简历操作 (3)</h3>
+      <ul>
+        <li><code>parse_resume</code></li>
+        <li><code>match_jd</code></li>
+        <li><code>save_score</code></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>📅 面试操作 (3)</h3>
+      <ul>
+        <li><code>schedule_interview</code></li>
+        <li><code>get_interview_feedback</code></li>
+        <li><code>cancel_interview</code></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>📊 流程操作 (3)</h3>
+      <ul>
+        <li><code>get_pipeline_stats</code></li>
+        <li><code>get_stage_history</code></li>
+        <li><code>get_upcoming_interviews</code></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>🤖 LLM Provider</h3>
+      <ul>
+        <li><code>chat()</code> — 通用对话</li>
+        <li><code>scoreCandidate()</code> — 语义评分</li>
+        <li><code>matchJD()</code> — JD 匹配</li>
+        <li><code>summarizeConversation()</code> — 摘要</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ====== 8 STAGES ====== -->
+<div class="section">
+  <h2><span class="icon">🔄</span> 候选人招聘阶段流转</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center;">
+    <div style="padding:12px 20px;background:#1e3a5f;border:1px solid var(--accent);border-radius:10px;text-align:center;">
+      <div style="font-weight:700;">new_greeting</div><small style="color:var(--muted);">新招呼</small>
+    </div>
+    <span style="color:var(--muted);font-size:1.2rem;">→</span>
+    <div style="padding:12px 20px;background:#1e3a5f;border:1px solid var(--accent);border-radius:10px;text-align:center;">
+      <div style="font-weight:700;">communicating</div><small style="color:var(--muted);">沟通中</small>
+    </div>
+    <span style="color:var(--muted);font-size:1.2rem;">→</span>
+    <div style="padding:12px 20px;background:#1e3a5f;border:1px solid var(--accent);border-radius:10px;text-align:center;">
+      <div style="font-weight:700;">resume_sent</div><small style="color:var(--muted);">已投递</small>
+    </div>
+    <span style="color:var(--muted);font-size:1.2rem;">→</span>
+    <div style="padding:12px 20px;background:#5c2d0a;border:1px solid var(--orange);border-radius:10px;text-align:center;">
+      <div style="font-weight:700;">screening</div><small style="color:var(--muted);">筛选中 ⭐评分</small>
+    </div>
+    <span style="color:var(--muted);font-size:1.2rem;">→</span>
+    <div style="padding:12px 20px;background:#3b1f6e;border:1px solid var(--purple);border-radius:10px;text-align:center;">
+      <div style="font-weight:700;">pending_interview</div><small style="color:var(--muted);">待面试</small>
+    </div>
+    <span style="color:var(--muted);font-size:1.2rem;">→</span>
+    <div style="padding:12px 20px;background:#3b1f6e;border:1px solid var(--purple);border-radius:10px;text-align:center;">
+      <div style="font-weight:700;">interviewed</div><small style="color:var(--muted);">已面试 ⭐评分</small>
+    </div>
+    <span style="color:var(--muted);font-size:1.2rem;">→</span>
+    <div style="padding:12px 20px;background:#1e293b;border:1px solid var(--border);border-radius:10px;text-align:center;">
+      <div style="font-weight:700;">offer_pending</div><small style="color:var(--muted);">待发 Offer</small>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:12px;">
+    <span style="padding:8px 16px;background:#450a0a;border:1px solid var(--red);border-radius:8px;color:var(--red);font-weight:600;">eliminated 已淘汰</span>
+    <small style="color:var(--muted);margin-left:8px;">← 任一阶段可淘汰</small>
+  </div>
+</div>
+
+<!-- ====== EXAMPLE ====== -->
+<div class="section">
+  <h2><span class="icon">📋</span> 完整运行时示例</h2>
+  <div style="background:#0f172a;border-radius:10px;padding:20px;font-family:'Cascadia Code','JetBrains Mono',monospace;font-size:0.78rem;line-height:2;">
+    <div><span style="color:var(--accent);">$</span> python -m src.cli -c c001 -i <span style="color:var(--green);">"帮我分析张三的简历和岗位匹配度"</span></div>
+    <div style="color:var(--muted);margin-top:12px;">[Agent] 启动 | 候选人: c001 | LLM: mock</div>
+    <div style="color:var(--muted);">[Input] 帮我分析张三的简历和岗位匹配度</div>
+    <div style="color:#475569;">────────────────────────────────────────────</div>
+    <div style="color:var(--text);">Mock response: 已收到您的请求。</div>
+    <div style="color:#475569;">────────────────────────────────────────────</div>
+    <div><span style="color:var(--accent);">[Scene]</span> resume_screen | <span style="color:var(--accent);">confidence:</span> 60%</div>
+    <div><span style="color:var(--orange);">[Score]</span> [screening]: <span style="color:var(--green);">82</span></div>
+    <div><span style="color:var(--purple);">[Tools]</span> called: ['get_candidate_resume', 'match_jd']</div>
+    <div style="color:var(--muted);">[Summary] Scene: resume_screen, Stage: screening, Tools: 2 | Completed at ...</div>
+    <div style="margin-top:12px;padding:8px 12px;background:#1e293b;border-radius:6px;border-left:3px solid var(--green);">
+      <span style="color:var(--green);font-weight:700;">① Entry</span> → <span style="color:var(--purple);">② SceneRouter (关键词命中→resume_screen)</span> → <span style="color:var(--accent);">③ ToolDispatcher (get_resume + match_jd)</span> → <span style="color:var(--orange);">④ ScoreNode (LLM评分:82)</span> → <span style="color:var(--green);">⑤ ResponseNode</span> → <span style="color:var(--purple);">⑥ EndNode</span>
+    </div>
+  </div>
+</div>
+
+<!-- ====== KEY NUMBERS ====== -->
+<div class="section">
+  <h2><span class="icon">📊</span> 关键数据</h2>
+  <div class="grid-4">
+    <div class="card" style="text-align:center;">
+      <div style="font-size:2rem;font-weight:800;color:var(--accent);">6</div>
+      <div style="color:var(--muted);">LangGraph 节点</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:2rem;font-weight:800;color:var(--green);">17</div>
+      <div style="color:var(--muted);">MCP 工具</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:2rem;font-weight:800;color:var(--purple);">8×10</div>
+      <div style="color:var(--muted);">阶段×场景矩阵</div>
+    </div>
+    <div class="card" style="text-align:center;">
+      <div style="font-size:2rem;font-weight:800;color:var(--orange);">59</div>
+      <div style="color:var(--muted);">测试用例全部通过</div>
+    </div>
+  </div>
+</div>
+
+<p style="text-align:center;color:var(--muted);font-size:0.75rem;margin-top:40px;">
+  BOSS 直聘招聘人事 Agent &middot; LangGraph + MCP + DeepSeek &middot; <a href="https://gitee.com/rbgzz/hr-agent" style="color:var(--accent);">gitee.com/rbgzz/hr-agent</a>
+</p>
+
+</div>
+</body>
+</html>
