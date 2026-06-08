@@ -3,19 +3,41 @@ import os
 import re
 from pathlib import Path
 import yaml
+from dotenv import load_dotenv
 
 
 CONFIG_DIR = Path(__file__).parent
+PROJECT_ROOT = CONFIG_DIR.parent.parent
+
+
+def _load_env_file():
+    """加载项目根目录的 .env 文件."""
+    env_path = PROJECT_ROOT / ".env"
+    if env_path.exists():
+        load_dotenv(env_path)
+    else:
+        load_dotenv()
+
+
+# 模块加载时自动读取 .env
+_load_env_file()
 
 
 def _resolve_env_vars(value: str) -> str:
-    """解析 ${ENV_VAR} 占位符."""
-    if isinstance(value, str):
-        pattern = re.compile(r'\$\{(\w+)\}')
-        for match in pattern.finditer(value):
-            env_var = match.group(1)
-            env_value = os.environ.get(env_var, "")
+    """解析 ${ENV_VAR} 和 ${ENV_VAR:default} 占位符."""
+    if not isinstance(value, str):
+        return value
+    pattern = re.compile(r'\$\{(\w+)(?::([^}]*))?\}')
+    for match in pattern.finditer(value):
+        env_var = match.group(1)
+        default = match.group(2)
+        env_value = os.environ.get(env_var)
+        if env_value:
             value = value.replace(match.group(0), env_value)
+        elif default is not None:
+            value = value.replace(match.group(0), default)
+        else:
+            value = value.replace(match.group(0), "")
     return value
 
 

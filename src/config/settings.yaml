@@ -1,5 +1,5 @@
 llm:
-  provider: mock  # 默认 mock，生产改为 deepseek
+  provider: "${LLM_PROVIDER:mock}"  # 从 .env 读取，默认 mock
   deepseek:
     api_key: "${DEEPSEEK_API_KEY}"
     base_url: "https://api.deepseek.com/v1"
