@@ -20,7 +20,7 @@ class TestScoreNode:
             "scores": {},
         }
 
-        with patch("graph.nodes.score._get_llm_provider") as mock_get:
+        with patch("graph.nodes.score.get_llm_provider") as mock_get:
             mock_provider = AsyncMock()
             mock_provider.score_candidate = AsyncMock(return_value={
                 "score": 82, "reasons": [], "highlights": [], "concerns": []
@@ -55,7 +55,7 @@ class TestResponseNode:
             "needs_hr_confirm": False,
         }
 
-        with patch("graph.nodes.response._get_llm_provider") as mock_get:
+        with patch("graph.nodes.response.get_llm_provider") as mock_get:
             mock_provider = AsyncMock()
             mock_provider.chat = AsyncMock(return_value="张三的匹配度：82分")
             mock_get.return_value = mock_provider
@@ -75,7 +75,7 @@ class TestResponseNode:
             "needs_hr_confirm": True,
         }
 
-        with patch("graph.nodes.response._get_llm_provider") as mock_get:
+        with patch("graph.nodes.response.get_llm_provider") as mock_get:
             mock_provider = AsyncMock()
             mock_provider.chat = AsyncMock(return_value="关于薪资...")
             mock_get.return_value = mock_provider

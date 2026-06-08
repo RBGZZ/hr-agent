@@ -145,6 +145,3 @@ class DeepSeekProvider(ILLMProvider):
         ])
 
 
-# 注册到工厂
-from llm.factory import LLMProviderFactory
-LLMProviderFactory.register("deepseek", DeepSeekProvider)

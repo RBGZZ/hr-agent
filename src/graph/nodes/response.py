@@ -1,11 +1,7 @@
 """ResponseNode — 生成最终回复."""
 from graph.state import AgentState
 from config.loader import load_response_templates
-
-
-async def _get_llm_provider():
-    from llm.mock import MockLLMProvider
-    return MockLLMProvider()
+from graph.provider import get_llm_provider
 
 
 async def response_node(state: AgentState) -> AgentState:
@@ -19,7 +15,7 @@ async def response_node(state: AgentState) -> AgentState:
     templates_config = load_response_templates()
     template = templates_config.get("templates", {}).get(scene, {})
 
-    provider = await _get_llm_provider()
+    provider = get_llm_provider()
 
     prompt_parts = [
         "你是 BOSS 直聘的招聘助手。",

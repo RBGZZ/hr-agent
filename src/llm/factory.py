@@ -24,6 +24,13 @@ class LLMProviderFactory:
         return list(cls._providers.keys())
 
 
-# 内置 Provider 注册 (deepseek 在 deepseek.py 被 import 时注册)
+# 内置 Provider 注册
 from llm.mock import MockLLMProvider
 LLMProviderFactory.register("mock", MockLLMProvider)
+
+# 主动导入 DeepSeek 确保注册（deepseek.py 底部有 register 调用）
+try:
+    from llm.deepseek import DeepSeekProvider
+    LLMProviderFactory.register("deepseek", DeepSeekProvider)
+except ImportError:
+    pass

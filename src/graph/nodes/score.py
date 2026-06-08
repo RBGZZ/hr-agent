@@ -1,5 +1,6 @@
 """ScoreNode — LLM 语义评分."""
 from graph.state import AgentState
+from graph.provider import get_llm_provider
 
 
 STAGE_SCORE_TRIGGERS = {
@@ -7,12 +8,6 @@ STAGE_SCORE_TRIGGERS = {
     "resume_sent": "resume_screen",
     "interviewed": "interview_feedback",
 }
-
-
-async def _get_llm_provider():
-    """获取当前 LLM Provider 实例."""
-    from llm.mock import MockLLMProvider
-    return MockLLMProvider()
 
 
 async def score_node(state: AgentState) -> AgentState:
@@ -23,7 +18,7 @@ async def score_node(state: AgentState) -> AgentState:
     if not trigger_scene or scene != trigger_scene:
         return {"scores": state.get("scores", {})}
 
-    provider = await _get_llm_provider()
+    provider = get_llm_provider()
     scores = dict(state.get("scores", {}))
 
     tool_results = state.get("tool_results", {})
