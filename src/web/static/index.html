@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOSS直聘 Agent — Web Chat</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+<style>
+/* ── Custom theme overrides ── */
+:root {
+  --bg: #0f172a;
+  --surface: #1e293b;
+  --border: #334155;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --green: #4ade80;
+  --yellow: #fbbf24;
+  --red: #f87171;
+  --purple: #a78bfa;
+  --orange: #fb923c;
+  --cyan: #22d3ee;
+  --blue: #3b82f6;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ── Layout ── */
+.app {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  grid-template-rows: 1fr;
+  height: 100vh;
+  gap: 1px;
+  background: var(--border);
+}
+
+.panel {
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 14px 18px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.panel-header h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--accent), var(--purple));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.panel-header .icon { font-size: 1.3rem; }
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+}
+
+.panel-footer {
+  padding: 12px 14px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+/* ── Chat panel ── */
+.chat-msg {
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat-msg.hr { align-items: flex-end; }
+.chat-msg.agent { align-items: flex-start; }
+
+.chat-bubble {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  word-break: break-word;
+  animation: fadeInUp 0.3s ease;
+}
+
+.chat-msg.hr .chat-bubble {
+  background: var(--blue);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.chat-msg.agent .chat-bubble {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 4px;
+}
+
+.chat-meta {
+  font-size: 0.68rem;
+  color: var(--muted);
+  margin-top: 3px;
+  padding: 0 4px;
+}
+
+/* ── Input area ── */
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.input-row input {
+  flex: 1;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.input-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(56,189,248,0.2);
+}
+
+.input-row button {
+  padding: 10px 20px;
+  background: var(--accent);
+  color: #0f172a;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.input-row button:hover { opacity: 0.9; }
+.input-row button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.candidate-row {
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.candidate-row select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+.conn-status {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.conn-status.online { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.conn-status.offline { background: var(--red); }
+.conn-status.busy { background: var(--yellow); animation: pulse 0.8s infinite; }
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ── Trace panel: Node flow bar ── */
+.node-bar {
+  display: flex;
+  gap: 0;
+  align-items: center;
+  padding: 14px 18px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.node-pill {
+  padding: 8px 14px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border-radius: 8px;
+  text-align: center;
+  opacity: 0.4;
+  transition: all 0.4s ease;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.node-pill.done { opacity: 1; }
+.node-pill.active {
+  opacity: 1;
+  animation: nodePulse 1s infinite;
+}
+
+.node-pill.n-entry { background: #1e40af; border: 1px solid var(--blue); color: #bfdbfe; }
+.node-pill.n-scene_router { background: #4c1d95; border: 1px solid var(--purple); color: #ddd6fe; }
+.node-pill.n-tool_dispatcher { background: #0e7490; border: 1px solid var(--cyan); color: #cffafe; }
+.node-pill.n-score { background: #9a3412; border: 1px solid var(--orange); color: #fed7aa; }
+.node-pill.n-response { background: #166534; border: 1px solid var(--green); color: #bbf7d0; }
+
+.node-arrow {
+  color: var(--muted);
+  font-size: 0.75rem;
+  flex-shrink: 0;
+  padding: 0 2px;
+  opacity: 0.4;
+  transition: opacity 0.4s;
+}
+
+.node-arrow.lit { opacity: 1; color: var(--accent); }
+
+@keyframes nodePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(56,189,248,0.4); transform: scale(1); }
+  50% { box-shadow: 0 0 12px 4px rgba(56,189,248,0.3); transform: scale(1.04); }
+}
+
+/* ── Trace panel: Event log ── */
+.event-list { padding: 10px 14px; }
+
+.event-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  animation: slideIn 0.35s ease;
+  transition: all 0.3s;
+}
+
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.event-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.event-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.event-dot.d-entry { background: var(--blue); }
+.event-dot.d-scene_router { background: var(--purple); }
+.event-dot.d-tool_dispatcher { background: var(--cyan); }
+.event-dot.d-score { background: var(--orange); }
+.event-dot.d-response { background: var(--green); }
+
+.event-node-name {
+  font-weight: 700;
+  font-size: 0.82rem;
+}
+
+.event-step {
+  margin-left: auto;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.event-duration {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+/* Key fields badges */
+.key-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.key-badge {
+  font-size: 0.7rem;
+  padding: 3px 8px;
+  border-radius: 5px;
+  font-weight: 600;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kb-scene { background: #3b1f6e; color: var(--purple); }
+.kb-confidence { background: #1e3a5f; color: var(--accent); }
+.kb-intent { background: #064e3b; color: var(--green); }
+.kb-tools { background: #164e63; color: var(--cyan); }
+.kb-score { background: #5c2d0a; color: var(--orange); }
+.kb-response { background: #14532d; color: var(--green); }
+.kb-stage { background: #1e3a5f; color: var(--accent); }
+.kb-default { background: #1e293b; color: var(--muted); border: 1px solid var(--border); }
+
+/* State JSON expand */
+.state-toggle {
+  font-size: 0.72rem;
+  color: var(--accent);
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 4px 0;
+  margin-top: 6px;
+}
+
+.state-toggle:hover { text-decoration: underline; }
+
+.state-json {
+  display: none;
+  margin-top: 8px;
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  font-family: 'Cascadia Code', 'JetBrains Mono', 'Fira Code', monospace;
+  font-size: 0.7rem;
+  line-height: 1.5;
+  max-height: 300px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+  color: var(--muted);
+}
+
+.state-json.open { display: block; }
+
+/* Run summary card */
+.run-summary {
+  background: linear-gradient(135deg, #1e3a5f, #3b1f6e);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 10px;
+  animation: slideIn 0.35s ease;
+}
+
+.run-summary h4 {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  color: var(--accent);
+}
+
+.run-summary .stat {
+  font-size: 0.75rem;
+  color: var(--text);
+  margin: 2px 0;
+}
+
+/* Error card */
+.error-card {
+  background: #450a0a;
+  border: 1px solid var(--red);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  animation: slideIn 0.35s ease;
+}
+
+.error-card h4 { margin: 0 0 6px; color: var(--red); font-size: 0.85rem; }
+.error-card pre {
+  margin: 0;
+  font-size: 0.68rem;
+  color: #fca5a5;
+  white-space: pre-wrap;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+/* Empty trace state */
+.trace-empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 40px 20px;
+  font-size: 0.85rem;
+}
+
+.trace-empty .big-icon { font-size: 2.5rem; margin-bottom: 12px; opacity: 0.5; }
+
+/* Spinner */
+.spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Loading placeholder in chat */
+.loading-bubble {
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 14px;
+  border-bottom-left-radius: 4px;
+  padding: 10px 18px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .app {
+    grid-template-columns: 1fr;
+    grid-template-rows: 1fr 1fr;
+  }
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- ═══ LEFT: Chat Panel ═══ -->
+  <div class="panel" id="chatPanel">
+    <div class="panel-header">
+      <span class="icon">💬</span>
+      <h2>BOSS直聘 Agent</h2>
+      <span class="conn-status offline" id="connDot" title="连接状态"></span>
+      <span style="font-size:0.7rem;color:var(--muted)" id="connLabel">未连接</span>
+    </div>
+    <div class="panel-body" id="chatBody">
+      <div style="text-align:center;color:var(--muted);padding:60px 20px;">
+        <div style="font-size:3rem;margin-bottom:12px;">🤖</div>
+        <div>选择候选人，输入消息开始对话</div>
+        <div style="font-size:0.75rem;margin-top:6px;">Agent 工作轨迹将实时显示在右侧面板</div>
+      </div>
+    </div>
+    <div class="panel-footer">
+      <div class="candidate-row">
+        <span>候选人:</span>
+        <select id="candidateSelect">
+          <option value="c001">c001 - 张三</option>
+          <option value="c002">c002 - 李四</option>
+          <option value="c003">c003 - 王五</option>
+        </select>
+      </div>
+      <div class="input-row">
+        <input id="msgInput" type="text" placeholder="输入 HR 指令，如：帮我分析张三的简历..."
+               autocomplete="off">
+        <button id="sendBtn" onclick="sendMessage()">发送</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ RIGHT: Trace Panel ═══ -->
+  <div class="panel" id="tracePanel">
+    <div class="panel-header">
+      <span class="icon">🔍</span>
+      <h2>Agent 工作轨迹</h2>
+      <span style="font-size:0.7rem;color:var(--muted);margin-left:auto;" id="traceStatus">等待输入</span>
+    </div>
+    <div class="node-bar" id="nodeBar">
+      <!-- Populated by JS -->
+    </div>
+    <div class="panel-body event-list" id="eventLog">
+      <div class="trace-empty">
+        <div class="big-icon">📡</div>
+        <div>发送消息后，Agent 执行轨迹会在此实时展示</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  WebSocket + UI Controller
+// ═══════════════════════════════════════
+
+const ALL_NODES = ["entry", "scene_router", "tool_dispatcher", "score", "response"];
+const NODE_LABELS = {
+  entry: "① Entry",
+  scene_router: "② SceneRouter",
+  tool_dispatcher: "③ ToolDispatcher",
+  score: "④ Score",
+  response: "⑤ Response",
+};
+
+let ws = null;
+let isRunning = false;
+let currentRunEvents = [];
+let nodeStatus = {};  // node_name → 'pending' | 'done' | 'skipped'
+
+// ── DOM refs ──
+const $chatBody  = document.getElementById("chatBody");
+const $eventLog  = document.getElementById("eventLog");
+const $nodeBar   = document.getElementById("nodeBar");
+const $msgInput  = document.getElementById("msgInput");
+const $sendBtn   = document.getElementById("sendBtn");
+const $connDot   = document.getElementById("connDot");
+const $connLabel = document.getElementById("connLabel");
+const $traceStatus = document.getElementById("traceStatus");
+const $candidateSelect = document.getElementById("candidateSelect");
+
+// ── Init node bar ──
+function buildNodeBar() {
+  let html = "";
+  ALL_NODES.forEach((n, i) => {
+    html += `<div class="node-pill n-${n}" id="pill-${n}">${NODE_LABELS[n]}</div>`;
+    if (i < ALL_NODES.length - 1) {
+      html += `<span class="node-arrow" id="arrow-${i}">→</span>`;
+    }
+  });
+  $nodeBar.innerHTML = html;
+}
+
+// ── Reset node bar to all pending ──
+function resetNodeBar() {
+  ALL_NODES.forEach(n => {
+    const el = document.getElementById("pill-" + n);
+    if (el) { el.className = "node-pill n-" + n; }
+  });
+  ALL_NODES.forEach((_, i) => {
+    const el = document.getElementById("arrow-" + i);
+    if (el) { el.className = "node-arrow"; }
+  });
+  nodeStatus = {};
+  ALL_NODES.forEach(n => { nodeStatus[n] = "pending"; });
+}
+
+// ── Mark a node as done ──
+function markNodeDone(nodeName) {
+  nodeStatus[nodeName] = "done";
+  const pill = document.getElementById("pill-" + nodeName);
+  if (pill) { pill.classList.add("done"); }
+  // Light up arrows up to this node
+  const idx = ALL_NODES.indexOf(nodeName);
+  for (let i = 0; i < idx; i++) {
+    const arrow = document.getElementById("arrow-" + i);
+    if (arrow) { arrow.classList.add("lit"); }
+  }
+}
+
+// ── Mark a node as active (currently running) ──
+function markNodeActive(nodeName) {
+  nodeStatus[nodeName] = "active";
+  const pill = document.getElementById("pill-" + nodeName);
+  if (pill) { pill.classList.add("active"); }
+}
+
+// ── Clear active markers ──
+function clearActiveNodes() {
+  ALL_NODES.forEach(n => {
+    const pill = document.getElementById("pill-" + n);
+    if (pill) { pill.classList.remove("active"); }
+  });
+}
+
+// ── Connect WebSocket ──
+function connectWS() {
+  const cid = $candidateSelect.value;
+  if (ws) { ws.close(); }
+
+  const proto = location.protocol === "https:" ? "wss:" : "ws:";
+  const url = `${proto}//${location.host}/ws/chat/${cid}`;
+
+  ws = new WebSocket(url);
+
+  ws.onopen = () => {
+    $connDot.className = "conn-status online";
+    $connLabel.textContent = "已连接";
+    $sendBtn.disabled = false;
+  };
+
+  ws.onclose = () => {
+    $connDot.className = "conn-status offline";
+    $connLabel.textContent = "断开, 5秒重连...";
+    $sendBtn.disabled = true;
+    setTimeout(connectWS, 5000);
+  };
+
+  ws.onerror = () => {
+    $connDot.className = "conn-status offline";
+    $connLabel.textContent = "连接失败";
+  };
+
+  ws.onmessage = (e) => {
+    const event = JSON.parse(e.data);
+    handleEvent(event);
+  };
+}
+
+// ── Handle incoming event ──
+function handleEvent(event) {
+  switch (event.type) {
+    case "hr_echo":
+      addChatBubble("hr", event.content);
+      // Clear previous trace
+      $eventLog.innerHTML = "";
+      currentRunEvents = [];
+      resetNodeBar();
+      $traceStatus.textContent = "运行中...";
+      // Show loading bubble for agent
+      addLoadingBubble();
+      break;
+
+    case "run_start":
+      break;
+
+    case "node_done":
+      clearActiveNodes();
+      markNodeDone(event.node);
+      // Mark next pending node as active
+      const idx = ALL_NODES.indexOf(event.node);
+      if (idx >= 0 && idx < ALL_NODES.length - 1) {
+        const next = ALL_NODES[idx + 1];
+        if (nodeStatus[next] === "pending") {
+          markNodeActive(next);
+        }
+      }
+      currentRunEvents.push(event);
+      addEventCard(event);
+      $traceStatus.textContent = `节点 ${event.step + 1}: ${NODE_LABELS[event.node] || event.node}`;
+      break;
+
+    case "run_done":
+      clearActiveNodes();
+      removeLoadingBubble();
+      // Extract final response from last event
+      const lastEv = currentRunEvents[currentRunEvents.length - 1];
+      if (lastEv && lastEv.state && lastEv.state.pending_response) {
+        addChatBubble("agent", lastEv.state.pending_response);
+      } else {
+        addChatBubble("agent", "处理完成。");
+      }
+      addRunSummary(event);
+      $traceStatus.textContent = `完成 · ${event.total_steps} 节点 · ${event.duration_ms}ms`;
+      isRunning = false;
+      $sendBtn.disabled = false;
+      $connDot.className = "conn-status online";
+      $connLabel.textContent = "已连接";
+      break;
+
+    case "run_error":
+      clearActiveNodes();
+      removeLoadingBubble();
+      addErrorCard(event);
+      $traceStatus.textContent = "出错";
+      isRunning = false;
+      $sendBtn.disabled = false;
+      $connDot.className = "conn-status online";
+      $connLabel.textContent = "已连接";
+      break;
+
+    case "error":
+      removeLoadingBubble();
+      addErrorCard({ error: event.message, node: "?" });
+      isRunning = false;
+      $sendBtn.disabled = false;
+      break;
+
+    case "pong":
+      break;
+  }
+}
+
+// ── Add chat bubble ──
+function addChatBubble(role, text) {
+  const div = document.createElement("div");
+  div.className = `chat-msg ${role}`;
+  const now = new Date();
+  const time = now.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+  div.innerHTML = `
+    <div class="chat-bubble">${escapeHtml(text)}</div>
+    <div class="chat-meta">${role === "hr" ? "HR" : "Agent"} · ${time}</div>
+  `;
+  $chatBody.appendChild(div);
+  $chatBody.scrollTop = $chatBody.scrollHeight;
+}
+
+// ── Loading bubble ──
+function addLoadingBubble() {
+  removeLoadingBubble();
+  const div = document.createElement("div");
+  div.className = "chat-msg agent";
+  div.id = "loadingBubble";
+  div.innerHTML = `
+    <div class="loading-bubble">
+      <span class="spinner"></span> Agent 思考中...
+    </div>
+  `;
+  $chatBody.appendChild(div);
+  $chatBody.scrollTop = $chatBody.scrollHeight;
+}
+
+function removeLoadingBubble() {
+  const el = document.getElementById("loadingBubble");
+  if (el) el.remove();
+}
+
+// ── Add event card ──
+function addEventCard(event) {
+  // Remove empty-state if present
+  const empty = $eventLog.querySelector(".trace-empty");
+  if (empty) empty.remove();
+
+  const kf = event.key_fields || {};
+  let badges = "";
+  if (kf.detected_scene) {
+    badges += `<span class="key-badge kb-scene">scene: ${kf.detected_scene}</span>`;
+  }
+  if (kf.scene_confidence !== undefined) {
+    badges += `<span class="key-badge kb-confidence">confidence: ${(kf.scene_confidence * 100).toFixed(0)}%</span>`;
+  }
+  if (kf.intent) {
+    badges += `<span class="key-badge kb-intent">intent: ${kf.intent}</span>`;
+  }
+  if (kf.tools_called && kf.tools_called.length) {
+    badges += `<span class="key-badge kb-tools">tools: ${kf.tools_called.join(", ")}</span>`;
+  }
+  if (kf.scores && Object.keys(kf.scores).length) {
+    const scoreStr = Object.entries(kf.scores).map(([k,v]) => `${k}=${v.score || v}`).join(", ");
+    badges += `<span class="key-badge kb-score">scores: ${scoreStr}</span>`;
+  }
+  if (kf.pending_response) {
+    badges += `<span class="key-badge kb-response">response: ${truncate(kf.pending_response, 60)}</span>`;
+  }
+  if (kf.current_stage) {
+    badges += `<span class="key-badge kb-stage">stage: ${kf.current_stage}</span>`;
+  }
+  if (kf.stage_changed && kf.stage_changed !== kf.current_stage) {
+    badges += `<span class="key-badge kb-stage">→ ${kf.stage_changed}</span>`;
+  }
+
+  const stateJson = JSON.stringify(event.state, null, 2);
+  const cardId = "card-" + event.step;
+
+  const card = document.createElement("div");
+  card.className = "event-card";
+  card.innerHTML = `
+    <div class="event-card-header">
+      <span class="event-dot d-${event.node}"></span>
+      <span class="event-node-name">${NODE_LABELS[event.node] || event.node}</span>
+      <span class="event-duration">${event.duration_ms}ms</span>
+      <span class="event-step">#${event.step + 1}</span>
+    </div>
+    ${badges ? `<div class="key-fields">${badges}</div>` : ""}
+    <button class="state-toggle" onclick="toggleState('${cardId}')">
+      📋 查看完整 State ▼
+    </button>
+    <div class="state-json" id="${cardId}">${escapeHtml(stateJson)}</div>
+  `;
+  $eventLog.appendChild(card);
+  $eventLog.scrollTop = $eventLog.scrollHeight;
+}
+
+// ── Add run summary ──
+function addRunSummary(event) {
+  const div = document.createElement("div");
+  div.className = "run-summary";
+  div.innerHTML = `
+    <h4>✅ 执行完成</h4>
+    <div class="stat">总节点: ${event.total_steps}</div>
+    <div class="stat">总耗时: ${event.duration_ms}ms</div>
+    ${event.node_times ? Object.entries(event.node_times).map(([n,t]) =>
+      `<div class="stat" style="font-size:0.7rem;color:var(--muted)">  ${NODE_LABELS[n] || n}: ${t}ms</div>`
+    ).join("") : ""}
+  `;
+  $eventLog.appendChild(div);
+  $eventLog.scrollTop = $eventLog.scrollHeight;
+}
+
+// ── Add error card ──
+function addErrorCard(event) {
+  const div = document.createElement("div");
+  div.className = "error-card";
+  div.innerHTML = `
+    <h4>❌ 运行错误 ${event.node ? `@ ${event.node}` : ""}</h4>
+    <pre>${escapeHtml(event.error || "Unknown error")}</pre>
+    ${event.traceback ? `<pre style="margin-top:6px;font-size:0.65rem;max-height:150px;">${escapeHtml(event.traceback)}</pre>` : ""}
+  `;
+  $eventLog.appendChild(div);
+  $eventLog.scrollTop = $eventLog.scrollHeight;
+}
+
+// ── Toggle state JSON ──
+function toggleState(cardId) {
+  const el = document.getElementById(cardId);
+  if (el) {
+    el.classList.toggle("open");
+    const btn = el.previousElementSibling;
+    if (btn && btn.classList.contains("state-toggle")) {
+      btn.innerHTML = el.classList.contains("open")
+        ? "📋 收起 State ▲"
+        : "📋 查看完整 State ▼";
+    }
+  }
+}
+
+// ── Send message ──
+function sendMessage() {
+  if (isRunning || !ws || ws.readyState !== WebSocket.OPEN) return;
+
+  const content = $msgInput.value.trim();
+  if (!content) return;
+
+  isRunning = true;
+  $sendBtn.disabled = true;
+  $connDot.className = "conn-status busy";
+  $connLabel.textContent = "运行中";
+
+  ws.send(JSON.stringify({ type: "hr_input", content }));
+  $msgInput.value = "";
+}
+
+// ── Enter key to send ──
+$msgInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+// ── Candidate change → reconnect ──
+$candidateSelect.addEventListener("change", () => {
+  $chatBody.innerHTML = `<div style="text-align:center;color:var(--muted);padding:60px 20px;">
+    <div style="font-size:3rem;margin-bottom:12px;">🤖</div>
+    <div>已切换候选人</div>
+  </div>`;
+  $eventLog.innerHTML = `<div class="trace-empty">
+    <div class="big-icon">📡</div>
+    <div>发送消息后，Agent 执行轨迹会在此实时展示</div>
+  </div>`;
+  resetNodeBar();
+  connectWS();
+});
+
+// ── Helpers ──
+function escapeHtml(s) {
+  const div = document.createElement("div");
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+function truncate(s, max) {
+  if (!s) return "";
+  s = String(s);
+  return s.length > max ? s.slice(0, max) + "..." : s;
+}
+
+// ── Boot ──
+buildNodeBar();
+resetNodeBar();
+connectWS();
+</script>
+
+</body>
+</html>
