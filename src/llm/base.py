@@ -37,3 +37,12 @@ class ILLMProvider(ABC):
         Returns:
             {"summary": str, "key_points": list[str]}
         """
+
+    @abstractmethod
+    async def tool_use(self, messages: list[dict], tools: list[str]) -> dict:
+        """单步工具决策（驱动 v3 agent loop）.
+
+        Returns one of:
+            {"type": "tool_call", "name": str, "arguments": dict}
+            {"type": "finish", "outcome": str, "reply": str, "audience": str}
+        """

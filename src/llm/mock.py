@@ -69,3 +69,8 @@ class MockLLMProvider(ILLMProvider):
     ) -> str:
         """回复生成 — Mock 返回示例回复."""
         return f"Mock response: 针对场景 [{scene}] 的自动回复。"
+
+    async def tool_use(self, messages: list[dict], tools: list[str]) -> dict:
+        """确定性 Mock：不调工具，直接收尾（供无 key 的 dev / 测试）."""
+        return {"type": "finish", "outcome": "stay",
+                "reply": "Mock response: 已处理本轮。", "audience": "candidate"}

@@ -159,4 +159,24 @@ class DeepSeekProvider(ILLMProvider):
             {"role": "user", "content": "请生成回复。"},
         ])
 
+    async def tool_use(self, messages: list[dict], tools: list[str]) -> dict:
+        """One agent-loop step via OpenAI-compatible function calling."""
+        from tools.schemas import to_openai_tools
+        resp = await self._client.chat.completions.create(
+            model=self.model, messages=messages,
+            tools=to_openai_tools(tools), tool_choice="auto", temperature=0.3,
+        )
+        msg = resp.choices[0].message
+        tcs = getattr(msg, "tool_calls", None)
+        if tcs:
+            tc = tcs[0]
+            args = json.loads(tc.function.arguments or "{}")
+            if tc.function.name == "finish":
+                return {"type": "finish", "outcome": args.get("outcome", "stay"),
+                        "reply": args.get("reply", ""), "audience": args.get("audience", "candidate")}
+            return {"type": "tool_call", "name": tc.function.name, "arguments": args}
+        # No tool call → treat plain content as a candidate-facing reply, stay in stage.
+        return {"type": "finish", "outcome": "stay",
+                "reply": getattr(msg, "content", None) or "", "audience": "candidate"}
+
 
