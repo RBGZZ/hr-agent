@@ -36,3 +36,18 @@ async def test_different_sessions_parallel(tmp_path):
 
     await asyncio.gather(sm.run("c1", "x", handler), sm.run("c2", "x", handler))
     assert active["max"] == 2   # ran in parallel
+
+
+@pytest.mark.asyncio
+async def test_sessions_isolated(tmp_path):
+    sm = SessionManager(root=tmp_path)
+
+    async def set_stage(state, event):
+        state.current_stage = "screen"
+        state.scores["x"] = {"score": 1}
+        return state
+
+    await sm.run("c1", None, set_stage)
+    from runtime.session_store import SessionStore
+    c2 = SessionStore(root=tmp_path).load_state("c2")
+    assert c2.current_stage == "communicate" and c2.scores == {}   # untouched

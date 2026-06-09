@@ -22,3 +22,17 @@ def assemble_context(facts, resume_summary, rows, compaction, threshold_tokens,
 
     return {"facts": facts, "resume_summary": resume_summary,
             "summary": summary, "recent": recent, "new_offset": offset}
+
+
+def resume_summary(state, raw_loader, summarize):
+    """Return the cached resume summary, generating it once on first read.
+
+    The raw resume stays referenced by `state.resume['ref']` (source index); only the
+    summary is kept in the session — raw text is loaded at most once."""
+    cached = state.resume.get("summary")
+    if cached:
+        return cached
+    ref = state.resume.get("ref")
+    summary = summarize(raw_loader(ref)) if ref else ""
+    state.resume["summary"] = summary
+    return summary
