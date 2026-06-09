@@ -54,11 +54,12 @@ async def get_jd_detail(jd_id: str):
 
 
 def _build_initial_state(candidate_id: str, hr_id: str, content: str, conv: list[dict]) -> AgentState:
+    """Build minimal state — write ONLY new input fields. LangGraph checkpointer
+    merges with previous state, so don't overwrite stage/scores/tool_results."""
     return AgentState(
         candidate_id=candidate_id,
         hr_id=hr_id,
         last_hr_input=content,
-        current_stage="resume_screening",
         conversation=conv,
         batch_remaining=[],
         unprocessed_events=[],
