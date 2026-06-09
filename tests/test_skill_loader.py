@@ -28,3 +28,19 @@ def test_registry_loads_by_stage(tmp_path):
     reg = SkillRegistry(root=tmp_path,
                         stage_skill_map={"communicate": "communicate", "screen": "screen"})
     assert reg.for_stage("screen").name == "screen"
+
+
+def test_shared_references_loaded():
+    from skills.loader import default_registry
+    refs = default_registry().shared_references()
+    assert "薪资" in refs            # FAQ content injected
+
+
+def test_real_skills_parse_by_stage():
+    from skills.loader import default_registry
+    reg = default_registry()
+    for stage in ("communicate", "screen", "interview", "decide"):
+        assert reg.for_stage(stage).name == stage
+    assert reg.for_stage("screen").allowed_tools == ["get_candidate_resume", "match_jd"]
+    assert reg.for_stage("decide").allowed_tools == []   # human gate: no send tools by default
+

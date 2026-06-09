@@ -8,6 +8,15 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import yaml
 
+SKILLS_ROOT = Path(__file__).parent
+# Deterministic stage → skill mapping (skill dirs are named by stage).
+STAGE_SKILL_MAP = {
+    "communicate": "communicate",
+    "screen": "screen",
+    "interview": "interview",
+    "decide": "decide",
+}
+
 
 @dataclass
 class Skill:
@@ -54,3 +63,14 @@ class SkillRegistry:
 
     def for_stage(self, stage: str) -> Skill:
         return self._skills[self.map[stage]]
+
+    def shared_references(self) -> str:
+        """Concatenate `_shared/references/*.md` — injected into each skill's context."""
+        refs_dir = self.root / "_shared" / "references"
+        if not refs_dir.exists():
+            return ""
+        return "\n\n".join(p.read_text(encoding="utf-8") for p in sorted(refs_dir.glob("*.md")))
+
+
+def default_registry() -> "SkillRegistry":
+    return SkillRegistry(root=SKILLS_ROOT, stage_skill_map=STAGE_SKILL_MAP)
