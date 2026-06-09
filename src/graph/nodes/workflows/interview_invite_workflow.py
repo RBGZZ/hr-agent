@@ -1,6 +1,7 @@
 """InterviewInviteWorkflow — schedule_interview with dynamic params."""
 from graph.state import AgentState
 from tools import get_tool_registry
+from tools.datastore import get_store
 from config.logging_setup import get_logger
 
 logger = get_logger("graph.interview_invite_workflow")
@@ -30,4 +31,5 @@ async def interview_invite_workflow_node(state: AgentState) -> AgentState:
     }
     if new_stage:
         updates["current_stage"] = new_stage
+        get_store().set_stage(cid, new_stage)
     return updates

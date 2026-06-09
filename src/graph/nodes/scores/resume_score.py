@@ -1,6 +1,7 @@
 """ResumeScoreNode — DeepSeek resume scoring."""
 from graph.state import AgentState
 from graph.provider import get_llm_provider
+from tools.datastore import get_store
 from config.logging_setup import get_logger
 
 logger = get_logger("graph.resume_score")
@@ -24,6 +25,7 @@ async def resume_score_node(state: AgentState) -> AgentState:
     updates: AgentState = {"scores": scores}
     if result.get("score", 0) >= 60:
         updates["current_stage"] = "tech_interview"
+        get_store().set_stage(state.get("candidate_id", ""), "tech_interview")
 
     logger.info(f"resume_scored score={result.get('score')}", extra={
         "event": "resume_scored", "score": result.get("score"),
