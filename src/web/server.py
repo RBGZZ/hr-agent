@@ -11,10 +11,10 @@ from graph.graph import stream_graph, ALL_NODES
 from graph.state import AgentState
 from config.loader import load_settings
 from config.logging_setup import setup_logging, get_logger
+from tools.datastore import get_store
 
 STATIC_DIR = Path(__file__).parent / "static"
 
-# 启动时初始化日志
 _settings = load_settings()
 setup_logging(_settings)
 
@@ -26,6 +26,31 @@ app = FastAPI(title="BOSS直聘 Agent Web Chat")
 @app.get("/")
 async def root():
     return FileResponse(STATIC_DIR / "index.html")
+
+
+# ── Test Bank REST API ──
+
+@app.get("/api/candidates")
+async def list_candidates():
+    return get_store().list_candidates()
+
+
+@app.get("/api/candidates/{cid}")
+async def get_candidate_detail(cid: str):
+    store = get_store()
+    resume = store.get_resume(cid)
+    info = store.get_candidate(cid)
+    return {"info": info, "resume": resume}
+
+
+@app.get("/api/jds")
+async def list_jds():
+    return get_store().list_jds()
+
+
+@app.get("/api/jds/{jd_id}")
+async def get_jd_detail(jd_id: str):
+    return get_store().get_jd(jd_id)
 
 
 @app.websocket("/ws/chat/{candidate_id}")
@@ -58,16 +83,18 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
                     })
                     continue
 
+                store = get_store()
+                conv = store.get_conversation(candidate_id) or [
+                    {"role": "candidate", "content": "您好，我对这个岗位感兴趣", "timestamp": "2026-06-01T09:00"},
+                    {"role": "hr", "content": "你好，请发一份简历", "timestamp": "2026-06-01T09:05"},
+                    {"role": "candidate", "content": "好的，这是我的简历...", "timestamp": "2026-06-01T09:10"},
+                ]
                 initial_state: AgentState = {
                     "candidate_id": candidate_id,
                     "hr_id": hr_id,
                     "last_hr_input": content,
                     "current_stage": "resume_screening",
-                    "conversation": [
-                        {"role": "candidate", "content": "您好，我对这个岗位感兴趣", "timestamp": "2026-06-01T09:00"},
-                        {"role": "hr", "content": "你好，请发一份简历", "timestamp": "2026-06-01T09:05"},
-                        {"role": "candidate", "content": "好的，这是我的简历...", "timestamp": "2026-06-01T09:10"},
-                    ],
+                    "conversation": conv,
                     "batch_remaining": [],
                     "unprocessed_events": [],
                 }
