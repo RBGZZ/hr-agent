@@ -29,8 +29,17 @@ async def interview_score_node(state: AgentState) -> AgentState:
     key = state.get("current_stage", "interview")
     scores[key] = result
 
-    logger.info(f"interview_scored stage={key} score={result.get('score')}", extra={
-        "event": "interview_scored", "stage": key, "score": result.get("score"),
+    # Advance stage on pass
+    updates: AgentState = {"scores": scores}
+    score_val = result.get("score", 0)
+    if score_val >= 60:
+        if key == "tech_interview":
+            updates["current_stage"] = "hr_interview"
+        elif key == "hr_interview":
+            updates["current_stage"] = "offer_pending"
+
+    logger.info(f"interview_scored stage={key} score={score_val}", extra={
+        "event": "interview_scored", "stage": key, "score": score_val,
     })
 
-    return {"scores": scores}
+    return updates

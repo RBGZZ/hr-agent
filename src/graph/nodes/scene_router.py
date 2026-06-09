@@ -30,6 +30,16 @@ async def scene_router_node(state: AgentState) -> AgentState:
     stage = state.get("current_stage", "new_greeting")
     conversation = state.get("conversation", [])
 
+    # Interview stages: skip LLM, route directly to interview simulation
+    if stage in ("tech_interview", "hr_interview"):
+        return {
+            "detected_scene": "interview_sim",
+            "scene_confidence": 1.0,
+            "intent": "candidate_msg",
+            "needs_hr_confirm": False,
+            "workflow_target": "interview_sim_workflow",
+        }
+
     limit = 20
     recent = conversation[-limit:]
 

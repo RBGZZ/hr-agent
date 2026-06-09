@@ -21,8 +21,12 @@ async def resume_score_node(state: AgentState) -> AgentState:
     scores = dict(state.get("scores", {}))
     scores["resume"] = result
 
+    updates: AgentState = {"scores": scores}
+    if result.get("score", 0) >= 60:
+        updates["current_stage"] = "tech_interview"
+
     logger.info(f"resume_scored score={result.get('score')}", extra={
         "event": "resume_scored", "score": result.get("score"),
     })
 
-    return {"scores": scores}
+    return updates

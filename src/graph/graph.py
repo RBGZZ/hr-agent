@@ -13,7 +13,7 @@ from graph.nodes.workflows import (
 from graph.nodes.scores import resume_score_node, interview_score_node
 from graph.nodes.response import response_node
 from graph.nodes.end import end_node
-from graph.edges import route_scene_to_workflow, route_after_resume_score, route_after_interview_score
+from graph.edges import route_scene_to_workflow
 
 
 def build_graph() -> StateGraph:
@@ -39,23 +39,14 @@ def build_graph() -> StateGraph:
         "resume_screen_workflow": "resume_screen_workflow",
         "interview_invite_workflow": "interview_invite_workflow",
         "interview_feedback_workflow": "interview_feedback_workflow",
+        "interview_sim_workflow": "interview_sim_workflow",
     })
 
     builder.add_edge("message_workflow", "response")
-
     builder.add_edge("resume_screen_workflow", "resume_score")
-    builder.add_conditional_edges("resume_score", route_after_resume_score, {
-        "interview_sim": "interview_sim_workflow",
-        "response": "response",
-    })
-
+    builder.add_edge("resume_score", "response")          # pass or fail → response
     builder.add_edge("interview_sim_workflow", "interview_score")
-    builder.add_conditional_edges("interview_score", route_after_interview_score, {
-        "continue": "interview_sim_workflow",
-        "response": "response",
-        "offer": "response",
-    })
-
+    builder.add_edge("interview_score", "response")       # score → response (stage advanced in node)
     builder.add_edge("interview_invite_workflow", "response")
     builder.add_edge("interview_feedback_workflow", "interview_score")
     builder.add_edge("response", "end")

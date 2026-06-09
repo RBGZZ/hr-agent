@@ -1,5 +1,5 @@
-"""Tests for Graph edges — V2 routing."""
-from graph.edges import route_scene_to_workflow, route_after_resume_score, route_after_interview_score
+"""Tests for Graph edges — V2 simplified routing."""
+from graph.edges import route_scene_to_workflow
 from graph.state import AgentState
 
 
@@ -16,26 +16,6 @@ class TestRouteSceneToWorkflow:
         state: AgentState = {}
         assert route_scene_to_workflow(state) == "message_workflow"
 
-
-class TestRouteAfterResumeScore:
-    def test_high_score_goes_to_interview(self):
-        state: AgentState = {"scores": {"resume": {"score": 82}}}
-        assert route_after_resume_score(state) == "interview_sim"
-
-    def test_low_score_eliminated(self):
-        state: AgentState = {"scores": {"resume": {"score": 45}}}
-        assert route_after_resume_score(state) == "response"
-
-
-class TestRouteAfterInterviewScore:
-    def test_low_score_eliminated(self):
-        state: AgentState = {"scores": {"tech_interview": {"score": 30}}, "current_stage": "tech_interview"}
-        assert route_after_interview_score(state) == "response"
-
-    def test_hr_pass_goes_to_offer(self):
-        state: AgentState = {"scores": {"hr_interview": {"score": 75}}, "current_stage": "hr_interview"}
-        assert route_after_interview_score(state) == "offer"
-
-    def test_tech_pass_continues(self):
-        state: AgentState = {"scores": {"tech_interview": {"score": 75}}, "current_stage": "tech_interview"}
-        assert route_after_interview_score(state) == "continue"
+    def test_interview_sim_workflow_target(self):
+        state: AgentState = {"workflow_target": "interview_sim_workflow"}
+        assert route_scene_to_workflow(state) == "interview_sim_workflow"
