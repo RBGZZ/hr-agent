@@ -5,8 +5,42 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 import yaml
+from dataclasses import dataclass, field
+from typing import Protocol, Optional
 
 FIXTURES = Path(__file__).parent.parent.parent / "tests" / "test_data" / "fixtures"
+
+
+@dataclass
+class InterviewRecord:
+    candidate_id: str
+    interview_id: str
+    interview_type: str            # "tech" | "hr"
+    transcript: list[dict] = field(default_factory=list)
+    feedback: dict = field(default_factory=dict)
+    ratings: dict = field(default_factory=dict)
+
+    def has_content(self) -> bool:
+        return bool(self.transcript or self.feedback)
+
+    def to_dict(self) -> dict:
+        return {
+            "candidate_id": self.candidate_id, "interview_id": self.interview_id,
+            "interview_type": self.interview_type, "transcript": self.transcript,
+            "feedback": self.feedback, "ratings": self.ratings,
+        }
+
+
+class Store(Protocol):
+    """Source-of-truth contract — in-memory now, swappable for a DB later."""
+    def get_stage(self, cid: str) -> str: ...
+    def set_stage(self, cid: str, stage: str) -> None: ...
+    def save_interview_record(self, rec: "InterviewRecord") -> None: ...
+    def get_interview_record(self, cid: str, iid: str) -> Optional["InterviewRecord"]: ...
+    def save_score(self, cid: str, round_key: str, score: dict) -> None: ...
+    def get_scores(self, cid: str) -> dict: ...
+    def save_report(self, cid: str, round_key: str, report: str) -> None: ...
+    def get_report(self, cid: str, round_key: str) -> str: ...
 
 
 class CandidateStore:
@@ -17,6 +51,9 @@ class CandidateStore:
             self._jds = {j["id"]: j for j in yaml.safe_load(f)["jds"]}
         self._conversations: dict[str, list[dict]] = {}
         self._stages: dict[str, str] = {}
+        self._records: dict[tuple[str, str], InterviewRecord] = {}
+        self._scores: dict[str, dict] = {}
+        self._reports: dict[tuple[str, str], str] = {}
 
     def get_candidate(self, cid: str) -> dict:
         c = self._candidates.get(cid, {})
@@ -101,6 +138,27 @@ class CandidateStore:
 
     def set_stage(self, cid: str, stage: str):
         self._stages[cid] = stage
+
+    def get_stage(self, cid: str) -> str:
+        return self._stages.get(cid, "new_greeting")
+
+    def save_interview_record(self, rec: InterviewRecord) -> None:
+        self._records[(rec.candidate_id, rec.interview_id)] = rec
+
+    def get_interview_record(self, cid: str, iid: str):
+        return self._records.get((cid, iid))
+
+    def save_score(self, cid: str, round_key: str, score: dict) -> None:
+        self._scores.setdefault(cid, {})[round_key] = score
+
+    def get_scores(self, cid: str) -> dict:
+        return self._scores.get(cid, {})
+
+    def save_report(self, cid: str, round_key: str, report: str) -> None:
+        self._reports[(cid, round_key)] = report
+
+    def get_report(self, cid: str, round_key: str) -> str:
+        return self._reports.get((cid, round_key), "")
 
 
 _store: CandidateStore | None = None
