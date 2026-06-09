@@ -4,11 +4,11 @@ the model emits a `finish` action, then returns a structured result.
 """
 
 
-async def run_skill(skill, ctx, provider, registry, max_iters: int = 10) -> dict:
+async def run_skill(skill, ctx, provider, registry, max_iters: int = 10, allowed_tools=None) -> dict:
     messages = [{"role": "system", "content": skill.body}]
     if ctx:
         messages.append({"role": "user", "content": str(ctx)})
-    allowed = set(skill.allowed_tools)
+    allowed = set(allowed_tools if allowed_tools is not None else skill.allowed_tools)
 
     for _ in range(max_iters):
         action = await provider.tool_use(messages, list(allowed))
