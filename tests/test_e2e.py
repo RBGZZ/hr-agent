@@ -25,8 +25,8 @@ async def test_resume_screening_full_flow():
     assert result["detected_scene"] == "resume_screen"
     assert "get_candidate_resume" in result["tool_results"]
     assert "match_jd" in result["tool_results"]
-    assert "resume_screening" in result["scores"]
-    assert result["scores"]["resume_screening"]["score"] >= 0
+    assert "resume" in result["scores"]
+    assert result["scores"]["resume"]["score"] >= 0
     assert len(result["pending_response"]) > 0
     assert len(result["tool_call_log"]) >= 2
 

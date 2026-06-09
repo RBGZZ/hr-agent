@@ -1,10 +1,23 @@
-"""SceneRouterNode — 场景识别（始终走 LLM Provider，不使用规则匹配）."""
+"""SceneRouterNode — 场景识别 + workflow 路由映射."""
 from graph.state import AgentState
 from config.loader import load_settings
 from graph.provider import get_llm_provider
 from config.logging_setup import get_logger
 
 logger = get_logger("graph.scene_router")
+
+SCENE_TO_WORKFLOW = {
+    "greeting": "message_workflow",
+    "salary_talk": "message_workflow",
+    "ask_resume": "message_workflow",
+    "resume_screen": "resume_screen_workflow",
+    "interview_invite": "interview_invite_workflow",
+    "interview_feedback": "interview_feedback_workflow",
+    "follow_up": "message_workflow",
+    "objection_handle": "message_workflow",
+    "info_query": "message_workflow",
+    "general_chat": "message_workflow",
+}
 
 
 async def _call_llm_route(stage: str, conversation: list[dict]) -> dict:
@@ -51,4 +64,5 @@ async def scene_router_node(state: AgentState) -> AgentState:
         "scene_confidence": confidence,
         "intent": intent,
         "needs_hr_confirm": needs_confirm,
+        "workflow_target": SCENE_TO_WORKFLOW.get(scene, "message_workflow"),
     }

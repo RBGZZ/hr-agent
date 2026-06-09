@@ -21,3 +21,12 @@ def tool(name: str, description: str = "", tags: list[str] | None = None):
         get_tool_registry().register(name, ToolWrapper(), tags=tags)
         return func
     return decorator
+
+
+# Auto-import tool modules to trigger @tool registration
+import tools.candidates       # noqa: E402
+import tools.communication    # noqa: E402
+import tools.resume           # noqa: E402
+import tools.interview        # noqa: E402
+import tools.pipeline         # noqa: E402
+
