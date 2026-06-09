@@ -39,13 +39,17 @@ async def entry_node(state: AgentState) -> AgentState:
         pass
     updates["has_resume"] = has_resume
 
-    # No resume + candidate message or new greeting → auto-invite
+    # Auto-invite resume — only on candidate-initiated messages, not HR screening commands
     intent = state.get("intent", "")
+    last_input = state.get("last_hr_input", "")
     if not has_resume and stage in ("new_greeting", "communicating"):
-        if intent in ("candidate_msg", "") or state.get("last_hr_input", ""):
+        # Only auto-invite when: candidate sent a message, or HR sent a greeting (not a screening command)
+        is_candidate_msg = (intent == "candidate_msg")
+        is_hr_greeting = (not last_input or any(kw in last_input for kw in ["你好", "您好", "hello", "hi", "聊", "打招呼"]))
+        if is_candidate_msg or is_hr_greeting:
             try:
                 await registry.execute("send_message", candidate_id=cid,
-                    content="你好，方便发一份简历过来吗？便于我们更好地评估匹配度。")
+                    content="你好！方便发一份简历过来吗？看到你的背景挺感兴趣的，收到简历后我可以帮你分析匹配度。")
                 updates["tool_call_log"] = [{"tool": "send_message", "action": "auto_invite_resume"}]
             except Exception:
                 pass

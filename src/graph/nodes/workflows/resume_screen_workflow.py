@@ -1,4 +1,4 @@
-"""ResumeScreenWorkflow — get_resume + match_jd → ResumeScoreNode."""
+"""ResumeScreenWorkflow — check resume first, then get_resume + match_jd → ScoreNode."""
 from graph.state import AgentState
 from tools import get_tool_registry
 from tools.base import ToolCall
@@ -11,7 +11,22 @@ async def resume_screen_workflow_node(state: AgentState) -> AgentState:
     registry = get_tool_registry()
     cid = state.get("candidate_id", "")
     jd_id = state.get("active_jd_id", "jd_01")
+    has_resume = state.get("has_resume", False)
 
+    # No resume → ask candidate to send one, skip scoring
+    if not has_resume:
+        logger.info(f"resume_missing candidate={cid}, asking for resume", extra={
+            "event": "resume_missing", "candidate_id": cid,
+        })
+        result = await registry.execute("send_message", candidate_id=cid,
+            content="你好，方便把你的简历发过来吗？收到后我可以帮你分析跟岗位的匹配度。")
+        return {
+            "tool_results": {"send_message": result.data},
+            "tool_call_log": [{"tool": "send_message", "action": "ask_resume", "result": result.data}],
+            "pending_response": "候选人暂无简历，已自动发送请求。请等待候选人发送简历后再进行筛选。",
+        }
+
+    # Has resume → proceed with screening
     results = await registry.batch_execute([
         ToolCall("get_candidate_resume", {"candidate_id": cid}),
         ToolCall("match_jd", {"resume_id": cid, "jd_id": jd_id}),
