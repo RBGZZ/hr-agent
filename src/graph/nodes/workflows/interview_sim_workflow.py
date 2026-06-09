@@ -39,7 +39,7 @@ async def interview_sim_workflow_node(state: AgentState) -> AgentState:
             messages=[{"role": "system", "content": system_prompt}] +
                      [{"role": m["role"], "content": m["content"]} for m in transcript[-6:]])
         question = q_response.choices[0].message.content
-        transcript.append({"role": "interviewer", "content": question, "timestamp": "now"})
+        transcript.append({"role": "assistant", "content": question, "timestamp": "now"})
 
         if "DONE" in question.upper():
             break
@@ -50,7 +50,7 @@ async def interview_sim_workflow_node(state: AgentState) -> AgentState:
             messages=[{"role": "system", "content": _candidate_prompt(resume)},
                       {"role": "user", "content": question}])
         answer = a_response.choices[0].message.content
-        transcript.append({"role": "candidate", "content": answer, "timestamp": "now"})
+        transcript.append({"role": "user", "content": answer, "timestamp": "now"})
 
     logger.info(f"interview_sim candidate={cid} type={itype} rounds={len(transcript)//2}", extra={
         "event": "interview_sim", "candidate_id": cid, "rounds": len(transcript)//2,
