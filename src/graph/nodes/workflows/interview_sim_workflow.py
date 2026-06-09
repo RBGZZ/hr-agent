@@ -11,8 +11,8 @@ logger = get_logger("graph.interview_sim")
 async def interview_sim_workflow_node(state: AgentState) -> AgentState:
     ds_key = os.getenv("DEEPSEEK_API_KEY")
     qw_key = os.getenv("QWEN_API_KEY")
-    if os.getenv("LLM_PROVIDER") == "mock" or (not ds_key or not qw_key):
-        logger.warning("interview_sim skipped — mock mode or API keys missing")
+    if os.getenv("LLM_PROVIDER") == "mock" or os.getenv("SKIP_INTERVIEW_SIM") == "true" or (not ds_key or not qw_key):
+        logger.warning("interview_sim skipped — mock/skip flag/API keys missing")
         return {"interview_transcript": [], "interview_skipped": True}
 
     interviewer = AsyncOpenAI(api_key=ds_key, base_url="https://api.deepseek.com/v1")
