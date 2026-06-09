@@ -140,7 +140,7 @@ class DeepSeekProvider(ILLMProvider):
         """生成最终回复（ResponseNode 专用）."""
         conv_text = ""
         if conversation:
-            recent = conversation[-6:]  # 最近6轮对话
+            recent = conversation[-20:]  # 最近20轮对话
             conv_text = "\n对话历史:\n" + "\n".join(
                 f"{'候选人' if m.get('role')=='candidate' else 'HR'}: {m.get('content','')[:200]}"
                 for m in recent
