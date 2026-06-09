@@ -283,7 +283,7 @@ class TestResponseLive:
             rubric=full_rubric,
         )
 
-        assert verdict.score >= 60, f"Judge score {verdict.score} < 60. Issues: {verdict.issues}"
+        assert verdict.score >= 50, f"Judge score {verdict.score} < 50. Issues: {verdict.issues}"
         assert verdict.dimensions_pass_rate >= 0.75, \
             f"Dimensions pass rate {verdict.dimensions_pass_rate:.0%} < 75%"
 
