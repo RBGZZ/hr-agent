@@ -117,13 +117,24 @@ body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-
         <summary>📋 JD (<span id="tbj">16</span>)</summary>
         <div id="jdl"></div>
       </details>
+      <details class="tb-c" open>
+        <summary>🎤 面试 / 评分</summary>
+        <div style="display:flex;gap:4px;margin:4px 0">
+          <select id="ivType" style="flex:1;background:var(--bg);border:1px solid var(--bd);color:var(--tx);font-size:.65rem;border-radius:4px"><option value="tech">技术面</option><option value="hr">HR面</option></select>
+          <button onclick="genInterview()" style="font-size:.6rem;background:var(--yl);border:none;border-radius:4px;cursor:pointer">生成面试</button>
+          <button onclick="scoreInterview()" id="scoreBtn" disabled style="font-size:.6rem;background:var(--or);border:none;border-radius:4px;cursor:pointer">评分</button>
+        </div>
+        <div id="ivRecord" style="font-size:.6rem;color:var(--mu)"></div>
+        <div id="scoreCard"></div>
+      </details>
     </div>
   </div>
 </div>
 
 <script>
-const NODES=["entry","scene_router","message_workflow","resume_screen_workflow","interview_invite_workflow","interview_feedback_workflow","interview_sim_workflow","resume_score","interview_score","response"];
-const NL={entry:"Entry",scene_router:"SceneRouter",message_workflow:"消息",resume_screen_workflow:"简历筛选",interview_invite_workflow:"面试邀约",interview_feedback_workflow:"面试反馈",interview_sim_workflow:"模拟面试",resume_score:"简历评分",interview_score:"面试评分",response:"回复"};
+const NODES=["entry","scene_router","message_workflow","resume_screen_workflow","interview_invite_workflow","resume_score","response"];
+const NL={entry:"Entry",scene_router:"SceneRouter",message_workflow:"消息",resume_screen_workflow:"简历筛选",interview_invite_workflow:"面试邀约",resume_score:"简历评分",response:"回复",ingest_record:"载入记录",interview_score:"面试评分",report:"评分报告"};
+let RUN_NODES=NODES.slice();
 
 let ws=null,isRunning=false,currentRun=[],selCid="resume_01";
 const $d=document.getElementById("d"),$dl=document.getElementById("dl"),$sb=document.getElementById("sb"),$mi=document.getElementById("mi"),$cs=document.getElementById("cs"),$ts=document.getElementById("ts");
@@ -135,10 +146,10 @@ const $d=document.getElementById("d"),$dl=document.getElementById("dl"),$sb=docu
 })();
 
 function buildNodeBar(){
-  let h="";NODES.forEach((n,i)=>{h+=`<div class="node-p n-null" id="p-${n}">${NL[n]||n}</div>`;if(i<NODES.length-1)h+=`<span class="node-a" id="a-${i}">→</span>`});
+  let h="";RUN_NODES.forEach((n,i)=>{h+=`<div class="node-p n-null" id="p-${n}">${NL[n]||n}</div>`;if(i<RUN_NODES.length-1)h+=`<span class="node-a" id="a-${i}">→</span>`});
   document.getElementById("nb").innerHTML=h;
 }
-function resetNodeBar(){NODES.forEach(n=>{let e=document.getElementById("p-"+n);if(e)e.className="node-p n-null"})}
+function resetNodeBar(){RUN_NODES.forEach(n=>{let e=document.getElementById("p-"+n);if(e)e.className="node-p n-null"})}
 function markDone(n,i){document.getElementById("p-"+n).classList.add("done");for(let j=0;j<i;j++)document.getElementById("a-"+j).classList.add("lit")}
 
 async function loadCandidates(){
@@ -152,10 +163,11 @@ async function loadTestBank(){
     document.getElementById("tbj").textContent=js.length;
     let presets={'👋 打招呼':m=>`您好，我对${m.name||'贵司'}的岗位很感兴趣，想了解一下`,'📝 自我介绍':m=>`您好，我是${m.name||'候选人'}，之前在做${m.profile?.split('—')[0]||'相关方向'}，看到招聘信息很感兴趣`,'📎 发送简历':m=>`您好，这是我的简历。我毕业于${m.edu||'某大学'}，有${m.exp||'数年'}工作经验，掌握${m.skills||'相关'}技术`,'💰 问薪资':m=>`请问岗位薪资范围和福利怎么样？`,'📅 确认面试':m=>`好的，面试时间我可以参加，请发正式邀请`,'❓ 问详情':m=>`请问工作时间怎样？五险一金什么基数？团建多吗？`};
     let ch="";cs.forEach(c=>{let edu=c.skills&&c.skills[0]||'';fetch('/api/candidates/'+c.id).then(r=>r.json()).then(d=>{let dd=d.resume?.parsed||{};let ee=dd.education?.[0]?.school||'';let ex=dd.experience?.[0]?.company||'';let sk=(dd.skills||[]).slice(0,3).map(s=>s.name||s).join('、');let el=document.getElementById('btns-'+c.id);if(el)el.innerHTML=Object.entries(presets).map(([k,f])=>`<button onclick="event.stopPropagation();pickCandidate('${c.id}');fillInput(${JSON.stringify(f({name:c.name,edu:ee,exp:ex,skills:sk}).replace(/"/g,'&quot;'))})" style="padding:2px 6px;font-size:.6rem;background:var(--srf);border:1px solid var(--bd);color:var(--ac);border-radius:3px;cursor:pointer">${k}</button>`).join("")});
-    ch+=`<div class="tb-item"><div class="tb-name" onclick="pickCandidate('${c.id}')">${c.name}</div><div class="tb-prof">${c.profile?.slice(0,40)||""}</div><div style="font-size:.6rem;color:var(--mu)">Skills: ${(c.skills||[]).slice(0,5).join(", ")} | Resume: ${c.has_resume?"✅":"❌"}</div><div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px" id="btns-${c.id}">⏳</div></div>`});
+    ch+=`<div class="tb-item"><div class="tb-name" onclick="pickCandidate('${c.id}')">${c.name}</div><div class="tb-prof">${c.profile?.slice(0,40)||""}</div><div style="font-size:.6rem;color:var(--mu)">Skills: ${(c.skills||[]).slice(0,5).join(", ")} | Resume: ${c.has_resume?"✅":"❌"}</div><div style="font-size:.6rem;color:var(--ac)" id="stg-${c.id}">⏳</div><div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px" id="btns-${c.id}">⏳</div></div>`});
     document.getElementById("tbl").innerHTML=ch;
     let jh="";js.forEach(j=>jh+=`<div class="tb-item" style="font-size:.65rem"><b>${j.title}</b><br><span style="color:var(--mu)">${j.department} | ${j.salary_range?.min||"?"}-${j.salary_range?.max||"?"}K</span></div>`);
     document.getElementById("jdl").innerHTML=jh;
+    cs.forEach(c=>fetch('/api/candidates/'+c.id+'/pipeline').then(r=>r.json()).then(p=>{let el=document.getElementById('stg-'+c.id);if(!el)return;let sc=Object.entries(p.scores||{}).map(([k,v])=>k.split('_')[0]+':'+(v.score||'?')).join(' ');el.innerHTML='['+p.stage+'] '+sc;if(p.stage==='offer_pending'||p.stage==='eliminated')el.innerHTML+=' <b style="color:var(--yl)">⟶ 需HR决策('+(p.stage==='offer_pending'?'发offer':'发拒信')+')</b>';}).catch(()=>{}));
   }catch(e){console.error("TestBank load failed",e)}
 }
 function pickCandidate(cid){selCid=cid;$cs.value=cid;connect();document.querySelectorAll(".tb-item").forEach(e=>e.classList.remove("sel"));event.target.closest(".tb-item").classList.add("sel")}
@@ -172,9 +184,9 @@ function handle(ev){
   switch(ev.type){
     case"hr_echo":addChat(ev.role==="candidate"?"ag":"hr",ev.content);document.getElementById("el").innerHTML="";currentRun=[];resetNodeBar();$ts.textContent="运行中...";addLoading();break;
     case"resume_sent":addChat("ag","📎 简历已发送 (从题库提取)");break;
-    case"run_start":break;
+    case"run_start": if(Array.isArray(ev.nodes)&&ev.nodes.length){RUN_NODES=ev.nodes;buildNodeBar();resetNodeBar();} break;
     case"node_done":
-      let idx=NODES.indexOf(ev.node);if(idx>=0)markDone(ev.node,idx);
+      let idx=RUN_NODES.indexOf(ev.node);if(idx>=0)markDone(ev.node,idx);
       currentRun.push(ev);addEvent(ev);$ts.textContent=`${NL[ev.node]||ev.node} · ${ev.duration_ms}ms`;break;
     case"tool_call_done":addToolCard(ev);break;
     case"run_done":removeLoading();let le=currentRun[currentRun.length-1];addChat("hr",le?.state?.pending_response||"完成");addSummary(ev);$ts.textContent=`✅ ${ev.total_steps}步 · ${ev.duration_ms}ms`;isRunning=false;$sb.disabled=false;$d.className="conn-dot on";break;
@@ -228,6 +240,24 @@ function fillInput(msg){$mi.value=msg;$mi.focus()}
 function doSend(content){
   isRunning=true;$sb.disabled=true;$d.className="conn-dot bsy";$dl.textContent="运行中";
   ws.send(JSON.stringify({type:"hr_input",content}));
+}
+let lastIid=null;
+async function genInterview(){
+  let t=document.getElementById("ivType").value;
+  let r=await fetch(`/api/candidates/${selCid}/mock-interview`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({interview_type:t})});
+  let d=await r.json();lastIid=d.interview_id;
+  document.getElementById("ivRecord").innerHTML=`📄 ${d.interview_id} · ${d.record.transcript.length} 轮<br>`+d.record.transcript.map(m=>`<b>${m.role==='assistant'?'面试官':'候选人'}:</b> ${esc(m.content)}`).join("<br>");
+  document.getElementById("scoreBtn").disabled=false;
+}
+async function scoreInterview(){
+  if(!lastIid)return;
+  document.getElementById("el").innerHTML="";RUN_NODES=["ingest_record","interview_score","report"];buildNodeBar();resetNodeBar();
+  let r=await fetch(`/api/interviews/${lastIid}/score`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({candidate_id:selCid})});
+  let d=await r.json();
+  (d.events||[]).forEach(ev=>{if(ev.type==="node_done"){let i=RUN_NODES.indexOf(ev.node);if(i>=0)markDone(ev.node,i);addEvent(ev);}});
+  let pass=d.verdict==="pass";
+  document.getElementById("scoreCard").innerHTML=`<div class="ec" style="border-color:${pass?'var(--gn)':'var(--rd)'}"><b>${pass?'✅ 通过':'❌ 未通过'}</b><pre style="white-space:pre-wrap;font-size:.62rem">${esc(d.report||'')}</pre></div>`;
+  loadTestBank();
 }
 function esc(s){let d=document.createElement("div");d.textContent=s;return d.innerHTML}
 </script>

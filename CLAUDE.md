@@ -22,17 +22,23 @@ python -m pytest tests/test_e2e.py -q                      # 端到端图流程
 
 ## 架构
 
-LangGraph `StateGraph` + `MemorySaver`（按 `thread_id=candidate_{id}` 持久化，跨消息保留 stage/scores）。
+**两个独立编译的图**，同进程、各自入口、各自 `MemorySaver`；**`CandidateStore` 是 stage/scores/InterviewRecord/report 的唯一真相源**（接口化，未来可换 DB），entry 以 store 为准读 stage、各节点写回 store。
 
+**① 对话交流 Agent**（`graph/graph.py` → `graph_app`，实时·消息/WebSocket 驱动）：
 ```
-entry → scene_router → {5 选 1 workflow} → [score 节点] → response → end
+entry → scene_router → {message | resume_screen→resume_score | interview_invite} → response → end
 ```
+- **entry**：拉候选人信息、检简历、按 persona 记录消息角色、无简历主动索要；**stage 一律以 store 为准**。
+- **scene_router**：LLM 识别 10 种场景 → workflow 映射（`config/route_matrix.yaml`）。
+- **workflow**：`message` / `resume_screen`(→`resume_score`，≥60 写回 store→tech_interview) / `interview_invite`。
+- **response**：LLM 生成候选人可见回复；终局阶段（offer_pending/eliminated）改为面向 HR 呈现建议，**offer/拒信由人工发送，绝不自动发**。
 
-- **entry** (`graph/nodes/entry.py`)：会话感知 —— 拉候选人信息、检简历、按 persona 记录消息角色、无简历时主动索要。
-- **scene_router** (`graph/nodes/scene_router.py`)：LLM 识别 10 种场景 → workflow 映射（见 `config/route_matrix.yaml`）。**例外**：`tech_interview`/`hr_interview` 阶段跳过 LLM，强制 `interview_sim_workflow`。
-- **5 个场景 workflow** (`graph/nodes/workflows/`)：`message` / `resume_screen` / `interview_invite` / `interview_feedback` / `interview_sim`。每个自带工具调用，~50 行。
-- **2 个评分节点** (`graph/nodes/scores/`)：`resume_score`（≥60 → tech_interview）、`interview_score`（tech 过→hr，hr 过→offer_pending）。
-- **response** / **end**：response 始终走 LLM 生成候选人可见的回复（用"你"称呼）。
+**② 面试评分 Agent**（`graph/interview_graph.py` → `interview_app`，异步·REST 触发）：
+```
+ingest_record → interview_score → report
+```
+- 纯消费 `InterviewRecord`（type/transcript/feedback），复用 `provider.score_candidate` 出 score+verdict(阈值60)+report，经 `pipeline/rules.py:next_stage` 写回 store（**拉模式**：只写 store，不主动通知对话图）。
+- 触发 `POST /api/interviews/{id}/score`；dev 面试来源 `tools/interview_source.py`（生产换真人反馈，记录契约不变）。另有 `POST /api/candidates/{cid}/mock-interview` 造记录、`GET /api/candidates/{cid}/pipeline` 读 stage/分。
 
 ### 双 persona（重要）
 图同时服务两类操作者，靠 `state["intent"]` 区分，**每轮由调用方显式设置**：
