@@ -51,3 +51,18 @@ async def test_score_node_fail_below_threshold(monkeypatch):
                                   "transcript": [], "feedback": {"overall": "meh"}}, "scores": {}}
     result = await mod.interview_score_node(state)
     assert result["verdict"] == "fail"
+
+
+@pytest.mark.asyncio
+async def test_report_writes_back_and_advances(monkeypatch):
+    from graph.nodes.interview import report as mod
+    from tools.datastore import get_store
+    get_store().set_stage("resume_02", "tech_interview")
+    state = {"candidate_id": "resume_02", "current_stage": "tech_interview", "verdict": "pass",
+             "scores": {"tech_interview": {"score": 78, "verdict": "pass",
+                                           "highlights": ["稳"], "concerns": []}}}
+    result = await mod.report_node(state)
+    assert result["report"]
+    assert get_store().get_stage("resume_02") == "hr_interview"          # next_stage applied
+    assert get_store().get_scores("resume_02")["tech_interview"]["score"] == 78
+    assert get_store().get_report("resume_02", "tech_interview")
