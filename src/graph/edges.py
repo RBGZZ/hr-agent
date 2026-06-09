@@ -18,9 +18,10 @@ def route_after_resume_score(state: AgentState) -> str:
 
 def route_after_interview_score(state: AgentState) -> str:
     """InterviewScore → continue / eliminated / offer."""
+    if state.get("interview_skipped"):
+        return "response"
     scores = state.get("scores", {})
     stage = state.get("current_stage", "")
-    # Get the latest score
     interview_score = scores.get(stage, {}).get("score", 0)
     if interview_score < 60:
         return "response"

@@ -68,6 +68,7 @@ class AgentState(TypedDict, total=False):
     interview_id: str
     has_resume: bool
     interview_transcript: list[dict]
+    interview_skipped: bool
     workflow_target: str
 
     # LLM 评分结果

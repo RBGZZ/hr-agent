@@ -150,7 +150,7 @@ async function loadTestBank(){
     let cs=await rc.json(),js=await rj.json();
     document.getElementById("tbc").textContent=cs.length;
     document.getElementById("tbj").textContent=js.length;
-    let presets={'打招呼':msg=>`你好，看到你的背景觉得挺合适的，方便聊聊吗？`,'索要简历':msg=>`方便把你的简历发过来看看吗？`,'分析匹配度':msg=>`帮我分析${msg.name||'候选人'}的简历和岗位匹配度`,'聊薪资':msg=>`你好，请问你的薪资期望大概是多少？`,'安排面试':msg=>`${msg.name||'候选人'}的简历挺好的，帮我约下周二下午的线上面试`,'查看反馈':msg=>`查看${msg.name||'候选人'}的面试反馈`};
+    let presets={'👋 打招呼':msg=>`您好，我对贵司的岗位很感兴趣，想了解一下`,'📎 自我介绍':msg=>`您好，我是${msg.name||'候选人'}，之前在做${msg.profile?.split('—')[0]||'相关方向'}，看到贵司的招聘信息很感兴趣`,'💰 问薪资':msg=>`请问这个岗位的薪资范围大概是多少？福利待遇怎么样？`,'📅 确认面试':msg=>`好的，下周二的面试时间我可以参加，请发正式邀请`,'❓ 问详情':msg=>`请问公司的工作时间是怎样的？加班多吗？五险一金按什么基数交？`};
     let ch="";cs.forEach(c=>ch+=`<div class="tb-item"><div class="tb-name" onclick="pickCandidate('${c.id}')">${c.name}</div><div class="tb-prof">${c.profile?.slice(0,40)||""}</div><div style="font-size:.6rem;color:var(--mu)">Skills: ${(c.skills||[]).slice(0,5).join(", ")} | Resume: ${c.has_resume?"✅":"❌"}</div><div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px">${Object.entries(presets).map(([k,f])=>`<button onclick="event.stopPropagation();pickCandidate('${c.id}');sendPreset(${JSON.stringify(f({name:c.name}).replace(/"/g,'&quot;'))})" style="padding:2px 6px;font-size:.6rem;background:var(--srf);border:1px solid var(--bd);color:var(--ac);border-radius:3px;cursor:pointer">${k}</button>`).join("")}</div></div>`);
     document.getElementById("tbl").innerHTML=ch;
     let jh="";js.forEach(j=>jh+=`<div class="tb-item" style="font-size:.65rem"><b>${j.title}</b><br><span style="color:var(--mu)">${j.department} | ${j.salary_range?.min||"?"}-${j.salary_range?.max||"?"}K</span></div>`);
@@ -170,6 +170,7 @@ function connect(){
 function handle(ev){
   switch(ev.type){
     case"hr_echo":addChat("hr",ev.content);document.getElementById("el").innerHTML="";currentRun=[];resetNodeBar();$ts.textContent="运行中...";addLoading();break;
+    case"resume_sent":addChat("ag","📎 简历已发送 (从题库提取)");break;
     case"run_start":break;
     case"node_done":
       let idx=NODES.indexOf(ev.node);if(idx>=0)markDone(ev.node,idx);
@@ -218,8 +219,8 @@ function send(){
 }
 function sendResume(){
   if(isRunning||!ws||ws.readyState!==1)return;
-  let name=$cs.options[$cs.selectedIndex]?.text?.split(" - ")[0]||"候选人";
-  doSend(`我发送了简历，请帮我分析${name}的匹配度`);
+  isRunning=true;$sb.disabled=true;$d.className="conn-dot bsy";$dl.textContent="发送简历中...";
+  ws.send(JSON.stringify({type:"send_resume"}));
 }
 function sendPreset(msg){
   if(isRunning||!ws||ws.readyState!==1)return;

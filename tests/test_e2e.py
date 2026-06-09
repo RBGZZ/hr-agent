@@ -6,6 +6,11 @@ from graph.state import AgentState
 
 @pytest.mark.asyncio
 async def test_resume_screening_full_flow():
+    # Use mock provider for fast, deterministic e2e tests
+    import os
+    from graph.provider import reset_provider
+    os.environ["LLM_PROVIDER"] = "mock"
+    reset_provider()
     state: AgentState = {
         "candidate_id": "resume_01",
         "hr_id": "hr_001",

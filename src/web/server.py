@@ -53,6 +53,30 @@ async def get_jd_detail(jd_id: str):
     return get_store().get_jd(jd_id)
 
 
+def _build_initial_state(candidate_id: str, hr_id: str, content: str, conv: list[dict]) -> AgentState:
+    return AgentState(
+        candidate_id=candidate_id,
+        hr_id=hr_id,
+        last_hr_input=content,
+        current_stage="resume_screening",
+        conversation=conv,
+        batch_remaining=[],
+        unprocessed_events=[],
+    )
+
+
+async def _run_and_stream(ws, send_event, initial_state, candidate_id, logger):
+    graph_config = {"configurable": {"thread_id": f"candidate_{candidate_id}"}}
+    try:
+        last_node = "?"
+        async for event in stream_graph(initial_state, graph_config):
+            last_node = event.get("node", last_node)
+            await send_event(event)
+    except Exception as exc:
+        logger.error(f"run_error candidate={candidate_id} node={last_node}: {exc}", extra={"event": "run_error"}, exc_info=True)
+        await send_event({"type": "run_error", "node": last_node, "error": str(exc), "traceback": traceback.format_exc()})
+
+
 @app.websocket("/ws/chat/{candidate_id}")
 async def ws_chat(ws: WebSocket, candidate_id: str):
     await ws.accept()
@@ -74,7 +98,30 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
             raw = await ws.receive_json()
             msg_type = raw.get("type", "")
 
-            if msg_type == "hr_input":
+            if msg_type == "send_resume":
+                store = get_store()
+                resume = store.get_resume(candidate_id)
+                # Build realistic resume message from test bank data
+                name_from_edu = ""
+                parsed = resume.get("parsed", {})
+                if parsed.get("education"):
+                    name_from_edu = parsed["education"][0].get("school", "")
+                skills_list = [s["name"] for s in parsed.get("skills", [])[:5]]
+                resume_msg = "您好，这是我的简历。"
+                if name_from_edu:
+                    resume_msg += f"我毕业于{name_from_edu}，"
+                if skills_list:
+                    resume_msg += f"掌握{'、'.join(skills_list)}等技术。"
+                resume_msg += "请帮我分析一下匹配度。"
+
+                conv = store.get_conversation(candidate_id) or []
+                conv.append({"role": "candidate", "content": resume_msg, "timestamp": "now",
+                             "has_resume": True})
+                await send_event({"type": "hr_echo", "content": resume_msg, "candidate_id": candidate_id})
+                initial_state = _build_initial_state(candidate_id, hr_id, resume_msg, conv)
+                await _run_and_stream(ws, send_event, initial_state, candidate_id, logger)
+
+            elif msg_type == "hr_input":
                 content = raw.get("content", "")
                 if not content.strip():
                     await send_event({
@@ -86,56 +133,11 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
                 store = get_store()
                 conv = store.get_conversation(candidate_id) or [
                     {"role": "candidate", "content": "您好，我对这个岗位感兴趣", "timestamp": "2026-06-01T09:00"},
-                    {"role": "hr", "content": "你好，请发一份简历", "timestamp": "2026-06-01T09:05"},
-                    {"role": "candidate", "content": "好的，这是我的简历...", "timestamp": "2026-06-01T09:10"},
                 ]
-                initial_state: AgentState = {
-                    "candidate_id": candidate_id,
-                    "hr_id": hr_id,
-                    "last_hr_input": content,
-                    "current_stage": "resume_screening",
-                    "conversation": conv,
-                    "batch_remaining": [],
-                    "unprocessed_events": [],
-                }
-                graph_config = {"configurable": {"thread_id": f"candidate_{candidate_id}"}}
-
-                await send_event({
-                    "type": "hr_echo",
-                    "content": content,
-                    "candidate_id": candidate_id,
-                })
-
-                logger.info(
-                    f"hr_input candidate={candidate_id}",
-                    extra={
-                        "event": "hr_input",
-                        "candidate_id": candidate_id,
-                        "content_preview": content[:200],
-                    },
-                )
-
-                try:
-                    last_node = "?"
-                    async for event in stream_graph(initial_state, graph_config):
-                        last_node = event.get("node", last_node)
-                        await send_event(event)
-                except Exception as exc:
-                    logger.error(
-                        f"run_error candidate={candidate_id} node={last_node}: {exc}",
-                        extra={
-                            "event": "run_error",
-                            "candidate_id": candidate_id,
-                            "node": last_node,
-                            "error": str(exc),
-                        },
-                    )
-                    await send_event({
-                        "type": "run_error",
-                        "node": last_node,
-                        "error": str(exc),
-                        "traceback": traceback.format_exc(),
-                    })
+                await send_event({"type": "hr_echo", "content": content, "candidate_id": candidate_id})
+                logger.info(f"hr_input candidate={candidate_id}", extra={"event": "hr_input", "candidate_id": candidate_id, "content_preview": content[:200]})
+                initial_state = _build_initial_state(candidate_id, hr_id, content, conv)
+                await _run_and_stream(ws, send_event, initial_state, candidate_id, logger)
 
             elif msg_type == "ping":
                 await send_event({"type": "pong"})
