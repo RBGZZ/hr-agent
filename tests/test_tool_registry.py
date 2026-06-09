@@ -20,3 +20,43 @@ def test_tool_call_creation():
     tc = ToolCall(name="get_candidate_state", params={"candidate_id": "c001"})
     assert tc.name == "get_candidate_state"
     assert tc.params == {"candidate_id": "c001"}
+
+
+# ── ToolRegistry ──
+
+import pytest
+from tools.registry import ToolRegistry
+
+
+class _FakeTool:
+    async def execute(self, **kwargs):
+        return ToolResult.ok(kwargs, summary=str(kwargs))
+
+
+def test_registry_register_and_get():
+    reg = ToolRegistry()
+    reg.register("test_tool", _FakeTool(), tags=["test"])
+    assert reg.get("test_tool") is not None
+    assert "test_tool" in reg.list_all()
+    assert "test_tool" in reg.list_by_tag("test")
+
+
+def test_registry_unknown_raises():
+    reg = ToolRegistry()
+    with pytest.raises(KeyError):
+        reg.get("nonexistent")
+
+
+def test_registry_batch_execute():
+    import asyncio
+    reg = ToolRegistry()
+    reg.register("tool_a", _FakeTool())
+    reg.register("tool_b", _FakeTool())
+    results = asyncio.run(reg.batch_execute([
+        ToolCall("tool_a", {"x": 1}),
+        ToolCall("tool_b", {"y": 2}),
+    ]))
+    assert len(results) == 2
+    assert results[0].status == "ok"
+    assert results[0].data == {"x": 1}
+    assert results[1].data == {"y": 2}
