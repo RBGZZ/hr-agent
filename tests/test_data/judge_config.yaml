@@ -1,7 +1,7 @@
 # LLM Judge 配置文件
 judge:
-  provider: "${JUDGE_PROVIDER:deepseek}"
-  model: "deepseek-chat"
+  provider: "${JUDGE_PROVIDER:qwen}"
+  model: "qwen-3.6-flash"
   threshold:
     score_min: 60
     dimensions_pass_rate: 0.75

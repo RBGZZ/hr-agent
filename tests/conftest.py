@@ -51,12 +51,21 @@ def deepseek_provider():
 
 @pytest.fixture
 def judge_provider():
-    """Judge provider for response evaluation (skip if no API key)."""
+    """Judge provider — defaults to Qwen, fallback to env JUDGE_PROVIDER."""
     import os
-    if not os.getenv("DEEPSEEK_API_KEY"):
-        pytest.skip("DEEPSEEK_API_KEY not set")
-    from judge.deepseek_judge import DeepSeekJudge
-    return DeepSeekJudge()
+    provider = os.getenv("JUDGE_PROVIDER", "qwen")
+    if provider == "qwen":
+        if not os.getenv("QWEN_API_KEY"):
+            pytest.skip("QWEN_API_KEY not set")
+        from judge.qwen_judge import QwenJudge
+        return QwenJudge()
+    elif provider == "deepseek":
+        if not os.getenv("DEEPSEEK_API_KEY"):
+            pytest.skip("DEEPSEEK_API_KEY not set")
+        from judge.deepseek_judge import DeepSeekJudge
+        return DeepSeekJudge()
+    else:
+        pytest.skip(f"Unknown JUDGE_PROVIDER: {provider}")
 
 
 # ── Snapshot helpers ──

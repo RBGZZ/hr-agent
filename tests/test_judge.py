@@ -109,3 +109,35 @@ async def test_deepseek_judge_evaluates_response():
     assert result.verdict in ("pass", "fail", "borderline")
     assert 0 <= result.score <= 100
     assert len(result.dimensions) == 4
+
+
+@pytest.mark.skipif(
+    not os.getenv("QWEN_API_KEY"),
+    reason="QWEN_API_KEY not set",
+)
+@pytest.mark.slow
+@pytest.mark.asyncio
+async def test_qwen_judge_evaluates_response():
+    from judge.qwen_judge import QwenJudge
+    judge = QwenJudge()
+    result = await judge.evaluate_response(
+        response="张三的简历匹配度为82分。亮点：阿里5年Java经验。风险点：跳槽略频繁。建议：约面试进一步考察。",
+        scene="resume_screen",
+        stage="screening",
+        candidate_name="张三",
+        rubric={
+            "must_include": ["匹配度评分", "候选人亮点", "风险提示", "建议操作"],
+            "tone": "专业客观",
+            "dimensions": {
+                "结构正确性": {"weight": 0.35, "description": "", "criteria": ""},
+                "语义合理性": {"weight": 0.30, "description": "", "criteria": ""},
+                "模板符合度": {"weight": 0.20, "description": "", "criteria": ""},
+                "专业度": {"weight": 0.15, "description": "", "criteria": ""},
+            },
+            "forbidden_patterns": [],
+        },
+    )
+    assert isinstance(result, JudgeVerdict)
+    assert result.verdict in ("pass", "fail", "borderline")
+    assert 0 <= result.score <= 100
+    assert len(result.dimensions) == 4
