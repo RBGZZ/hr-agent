@@ -27,3 +27,6 @@ logs/
 
 # Claude Code local (machine-specific) settings
 .claude/settings.local.json
+
+# v3 runtime session data (per-candidate state + memory)
+sessions/
