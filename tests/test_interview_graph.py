@@ -66,3 +66,26 @@ async def test_report_writes_back_and_advances(monkeypatch):
     assert get_store().get_stage("resume_02") == "hr_interview"          # next_stage applied
     assert get_store().get_scores("resume_02")["tech_interview"]["score"] == 78
     assert get_store().get_report("resume_02", "tech_interview")
+
+
+@pytest.mark.asyncio
+async def test_interview_graph_end_to_end(monkeypatch):
+    import graph.nodes.interview.score as smod
+    class _P:
+        async def score_candidate(self, **kw):
+            return {"score": 82, "reasons": [], "highlights": ["强"], "concerns": []}
+    monkeypatch.setattr(smod, "get_llm_provider", lambda: _P())
+
+    from graph.interview_graph import interview_app, INTERVIEW_NODES
+    from tools.datastore import get_store
+    get_store().set_stage("resume_03", "tech_interview")
+    init = {"candidate_id": "resume_03",
+            "interview_record": {"candidate_id": "resume_03", "interview_id": "int_t",
+                                 "interview_type": "tech",
+                                 "transcript": [{"role": "user", "content": "我用过 Spring"}],
+                                 "feedback": {}}, "scores": {}}
+    result = await interview_app.ainvoke(init, {"configurable": {"thread_id": "iv_resume_03"}})
+    assert result["verdict"] == "pass"
+    assert result["report"]
+    assert get_store().get_stage("resume_03") == "hr_interview"
+    assert INTERVIEW_NODES == ["ingest_record", "interview_score", "report"]
