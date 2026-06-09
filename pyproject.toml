@@ -23,3 +23,7 @@ dev = [
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = [
+    "slow: Tests that call real APIs (requires DEEPSEEK_API_KEY)",
+    "requires_api_key: Tests that need LLM API credentials",
+]
