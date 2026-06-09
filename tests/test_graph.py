@@ -24,13 +24,13 @@ class TestRouteAfterResumeScore:
 
     def test_low_score_eliminated(self):
         state: AgentState = {"scores": {"resume": {"score": 45}}}
-        assert route_after_resume_score(state) == "eliminated"
+        assert route_after_resume_score(state) == "response"
 
 
 class TestRouteAfterInterviewScore:
     def test_low_score_eliminated(self):
         state: AgentState = {"scores": {"tech_interview": {"score": 30}}, "current_stage": "tech_interview"}
-        assert route_after_interview_score(state) == "eliminated"
+        assert route_after_interview_score(state) == "response"
 
     def test_hr_pass_goes_to_offer(self):
         state: AgentState = {"scores": {"hr_interview": {"score": 75}}, "current_stage": "hr_interview"}

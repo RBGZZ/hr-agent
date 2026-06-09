@@ -46,13 +46,13 @@ def build_graph() -> StateGraph:
     builder.add_edge("resume_screen_workflow", "resume_score")
     builder.add_conditional_edges("resume_score", route_after_resume_score, {
         "interview_sim": "interview_sim_workflow",
-        "eliminated": "end",
+        "response": "response",
     })
 
     builder.add_edge("interview_sim_workflow", "interview_score")
     builder.add_conditional_edges("interview_score", route_after_interview_score, {
         "continue": "interview_sim_workflow",
-        "eliminated": "end",
+        "response": "response",
         "offer": "response",
     })
 

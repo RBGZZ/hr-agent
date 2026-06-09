@@ -12,7 +12,7 @@ def route_after_resume_score(state: AgentState) -> str:
     scores = state.get("scores", {})
     resume_score = scores.get("resume", {}).get("score", 0)
     if resume_score < 60:
-        return "eliminated"
+        return "response"
     return "interview_sim"
 
 
@@ -23,7 +23,7 @@ def route_after_interview_score(state: AgentState) -> str:
     # Get the latest score
     interview_score = scores.get(stage, {}).get("score", 0)
     if interview_score < 60:
-        return "eliminated"
+        return "response"
     if stage == "hr_interview":
         return "offer"
     return "continue"
