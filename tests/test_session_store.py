@@ -22,3 +22,22 @@ def test_save_state_is_atomic(tmp_path):
     # no leftover temp files after a successful save
     assert list((tmp_path / "c1").glob("*.tmp")) == []
     assert (tmp_path / "c1" / "state.json").exists()
+
+
+def test_memory_append_and_read(tmp_path):
+    store = SessionStore(root=tmp_path)
+    store.append_memory("c1", {"stage": "communicate", "role": "candidate", "content": "你好"})
+    store.append_memory("c1", {"stage": "communicate", "role": "hr", "content": "请发简历"})
+    rows = store.read_memory("c1")
+    assert len(rows) == 2 and rows[0]["content"] == "你好"
+    assert store.read_memory("c1", since=1)[0]["role"] == "hr"
+
+
+def test_memory_tolerates_torn_tail(tmp_path):
+    store = SessionStore(root=tmp_path)
+    store.append_memory("c1", {"role": "candidate", "content": "ok"})
+    with open(tmp_path / "c1" / "memory.jsonl", "a", encoding="utf-8") as f:
+        f.write('{"role": "hr", "content": "tor')   # torn line, no newline
+    rows = store.read_memory("c1")
+    assert len(rows) == 1   # torn tail skipped
+

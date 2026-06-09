@@ -45,3 +45,23 @@ class SessionStore:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(asdict(state), f, ensure_ascii=False, indent=2)
         os.replace(tmp, d / "state.json")   # atomic
+
+    def append_memory(self, cid: str, entry: dict) -> None:
+        with open(self._dir(cid) / "memory.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+    def read_memory(self, cid: str, since: int = 0) -> list[dict]:
+        p = self._dir(cid) / "memory.jsonl"
+        if not p.exists():
+            return []
+        rows = []
+        with open(p, "r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rows.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue   # skip torn/corrupt line (only the tail can be torn)
+        return rows[since:]
