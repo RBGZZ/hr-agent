@@ -84,6 +84,11 @@ class AgentState(TypedDict, total=False):
     scores: dict
     match_result: dict
 
+    # 面试评分图专用
+    interview_record: dict
+    verdict: str
+    report: str
+
     # 最终输出
     pending_response: str
     action_summary: str
