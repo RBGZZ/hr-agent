@@ -31,3 +31,29 @@ def _reset_logging():
     if root.handlers:
         root.handlers.clear()
     yield
+
+
+# ── Live test fixtures ──
+
+@pytest.fixture
+def deepseek_provider():
+    """DeepSeek provider for live API tests (skip if no API key)."""
+    import os
+    if not os.getenv("DEEPSEEK_API_KEY"):
+        pytest.skip("DEEPSEEK_API_KEY not set")
+    from llm.deepseek import DeepSeekProvider
+    return DeepSeekProvider(
+        api_key=os.getenv("DEEPSEEK_API_KEY"),
+        base_url="https://api.deepseek.com/v1",
+        model="deepseek-chat",
+    )
+
+
+@pytest.fixture
+def judge_provider():
+    """Judge provider for response evaluation (skip if no API key)."""
+    import os
+    if not os.getenv("DEEPSEEK_API_KEY"):
+        pytest.skip("DEEPSEEK_API_KEY not set")
+    from judge.deepseek_judge import DeepSeekJudge
+    return DeepSeekJudge()

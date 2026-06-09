@@ -65,9 +65,9 @@ class TestSceneRoutingLive:
         )
         # 结构验证
         assert "scene_type" in result
-        assert result["scene_type"] in SceneType.__members__
+        assert result["scene_type"] in SceneType._value2member_map_
         assert 0 <= result["confidence"] <= 1
-        assert result["intent"] in IntentType.__members__
+        assert result["intent"] in IntentType._value2member_map_
         assert len(result.get("reason", "")) > 0
 
         # 语义验证
