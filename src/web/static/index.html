@@ -89,6 +89,7 @@ body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-
       <div style="margin-bottom:6px;display:flex;align-items:center;gap:6px;font-size:.7rem;color:var(--mu)">
         <span>候选人:</span>
         <select id="cs" style="flex:1;background:var(--bg);border:1px solid var(--bd);color:var(--tx);padding:4px 6px;border-radius:4px;font-size:.7rem"></select>
+        <button onclick="sendResume()" style="padding:4px 10px;background:var(--gn);color:#0f172a;border:none;border-radius:4px;font-size:.65rem;font-weight:700;cursor:pointer;white-space:nowrap">📎 发简历</button>
       </div>
       <div class="input-row">
         <input id="mi" type="text" placeholder="HR 指令..." autocomplete="off">
@@ -149,7 +150,8 @@ async function loadTestBank(){
     let cs=await rc.json(),js=await rj.json();
     document.getElementById("tbc").textContent=cs.length;
     document.getElementById("tbj").textContent=js.length;
-    let ch="";cs.forEach(c=>ch+=`<div class="tb-item" onclick="pickCandidate('${c.id}')"><div class="tb-name">${c.name}</div><div class="tb-prof">${c.profile?.slice(0,40)||""}</div><div style="font-size:.6rem;color:var(--mu)">Skills: ${(c.skills||[]).slice(0,5).join(", ")} | Resume: ${c.has_resume?"✅":"❌"}</div></div>`);
+    let presets={'打招呼':msg=>`你好，看到你的背景觉得挺合适的，方便聊聊吗？`,'索要简历':msg=>`方便把你的简历发过来看看吗？`,'分析匹配度':msg=>`帮我分析${msg.name||'候选人'}的简历和岗位匹配度`,'聊薪资':msg=>`你好，请问你的薪资期望大概是多少？`,'安排面试':msg=>`${msg.name||'候选人'}的简历挺好的，帮我约下周二下午的线上面试`,'查看反馈':msg=>`查看${msg.name||'候选人'}的面试反馈`};
+    let ch="";cs.forEach(c=>ch+=`<div class="tb-item"><div class="tb-name" onclick="pickCandidate('${c.id}')">${c.name}</div><div class="tb-prof">${c.profile?.slice(0,40)||""}</div><div style="font-size:.6rem;color:var(--mu)">Skills: ${(c.skills||[]).slice(0,5).join(", ")} | Resume: ${c.has_resume?"✅":"❌"}</div><div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px">${Object.entries(presets).map(([k,f])=>`<button onclick="event.stopPropagation();pickCandidate('${c.id}');sendPreset(${JSON.stringify(f({name:c.name}).replace(/"/g,'&quot;'))})" style="padding:2px 6px;font-size:.6rem;background:var(--srf);border:1px solid var(--bd);color:var(--ac);border-radius:3px;cursor:pointer">${k}</button>`).join("")}</div></div>`);
     document.getElementById("tbl").innerHTML=ch;
     let jh="";js.forEach(j=>jh+=`<div class="tb-item" style="font-size:.65rem"><b>${j.title}</b><br><span style="color:var(--mu)">${j.department} | ${j.salary_range?.min||"?"}-${j.salary_range?.max||"?"}K</span></div>`);
     document.getElementById("jdl").innerHTML=jh;
@@ -212,8 +214,20 @@ function addError(ev){let d=document.createElement("div");d.className="ec";d.sty
 function send(){
   if(isRunning||!ws||ws.readyState!==1)return;
   let c=$mi.value.trim();if(!c)return;
+  doSend(c);$mi.value="";
+}
+function sendResume(){
+  if(isRunning||!ws||ws.readyState!==1)return;
+  let name=$cs.options[$cs.selectedIndex]?.text?.split(" - ")[0]||"候选人";
+  doSend(`我发送了简历，请帮我分析${name}的匹配度`);
+}
+function sendPreset(msg){
+  if(isRunning||!ws||ws.readyState!==1)return;
+  doSend(msg);
+}
+function doSend(content){
   isRunning=true;$sb.disabled=true;$d.className="conn-dot bsy";$dl.textContent="运行中";
-  ws.send(JSON.stringify({type:"hr_input",content:c}));$mi.value="";
+  ws.send(JSON.stringify({type:"hr_input",content}));
 }
 function esc(s){let d=document.createElement("div");d.textContent=s;return d.innerHTML}
 </script>
