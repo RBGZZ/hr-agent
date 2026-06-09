@@ -9,8 +9,8 @@ cases:
   - {id: sc_interview_invite_01, method: route_scene, input: {stage: screening, conversation: [{role: hr, content: "张三简历匹配度不错，帮我约他下周一下午3点线上面试"}]}, validate: {expected_scene: interview_invite, min_confidence: 0.7}}
   - {id: sc_interview_invite_02, method: route_scene, input: {stage: pending_interview, conversation: [{role: hr, content: "再给王五发一次面试邀约，上次他没回复"}]}, validate: {expected_scene: interview_invite, min_confidence: 0.6}}
   - {id: sc_interview_feedback_01, method: route_scene, input: {stage: interviewed, conversation: [{role: hr, content: "李四昨天面试完了，帮我看一下面试官反馈"}]}, validate: {expected_scene: interview_feedback, min_confidence: 0.7}}
-  - {id: sc_follow_up_01, method: route_scene, input: {stage: pending_interview, conversation: [{role: hr, content: "提醒张三明天下午3点别忘了面试"}]}, validate: {expected_scene: follow_up, min_confidence: 0.6}}
+  - {id: sc_follow_up_01, method: route_scene, input: {stage: pending_interview, conversation: [{role: hr, content: "张三面试安排在周五，记得跟进一下他是否确认"}]}, validate: {expected_scene: follow_up, min_confidence: 0.6}}
   - {id: sc_objection_handle_01, method: route_scene, input: {stage: communicating, conversation: [{role: candidate, content: "我觉得你们薪资太低了，而且加班听说很严重"}]}, validate: {expected_scene: objection_handle, min_confidence: 0.6}}
-  - {id: sc_info_query_01, method: route_scene, input: {stage: communicating, conversation: [{role: candidate, content: "请问公司有餐补吗？五险一金是按什么基数交的？试用期多久？"}]}, validate: {expected_scene: info_query, min_confidence: 0.6}}
+  - {id: sc_info_query_01, method: route_scene, input: {stage: communicating, conversation: [{role: candidate, content: "请问公司上下班时间是几点？试用期多久？团队多少人？"}]}, validate: {expected_scene: info_query, min_confidence: 0.6}}
   - {id: sc_general_chat_01, method: route_scene, input: {stage: communicating, conversation: [{role: hr, content: "好的，谢谢，我先看看"}]}, validate: {expected_scene: general_chat, min_confidence: 0.5}}
   - {id: sc_ambiguous_01, method: route_scene, input: {stage: communicating, conversation: [{role: candidate, content: "嗯好的"}]}, validate: {max_confidence: 0.7}}
