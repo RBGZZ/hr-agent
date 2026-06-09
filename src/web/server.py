@@ -9,8 +9,16 @@ from fastapi.responses import FileResponse
 
 from graph.graph import stream_graph, ALL_NODES
 from graph.state import AgentState
+from config.loader import load_settings
+from config.logging_setup import setup_logging, get_logger
 
 STATIC_DIR = Path(__file__).parent / "static"
+
+# 启动时初始化日志
+_settings = load_settings()
+setup_logging(_settings)
+
+logger = get_logger("web")
 
 app = FastAPI(title="BOSS直聘 Agent Web Chat")
 
@@ -24,6 +32,11 @@ async def root():
 async def ws_chat(ws: WebSocket, candidate_id: str):
     await ws.accept()
     hr_id = "hr_default"
+
+    logger.info(
+        f"ws_connected candidate={candidate_id}",
+        extra={"event": "ws_connected", "candidate_id": candidate_id},
+    )
 
     async def send_event(event: dict):
         try:
@@ -49,7 +62,7 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
                     "candidate_id": candidate_id,
                     "hr_id": hr_id,
                     "last_hr_input": content,
-                    "current_stage": "screening",
+                    "current_stage": "resume_screening",
                     "conversation": [
                         {"role": "candidate", "content": "您好，我对这个岗位感兴趣", "timestamp": "2026-06-01T09:00"},
                         {"role": "hr", "content": "你好，请发一份简历", "timestamp": "2026-06-01T09:05"},
@@ -66,12 +79,30 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
                     "candidate_id": candidate_id,
                 })
 
+                logger.info(
+                    f"hr_input candidate={candidate_id}",
+                    extra={
+                        "event": "hr_input",
+                        "candidate_id": candidate_id,
+                        "content_preview": content[:200],
+                    },
+                )
+
                 try:
                     last_node = "?"
                     async for event in stream_graph(initial_state, graph_config):
                         last_node = event.get("node", last_node)
                         await send_event(event)
                 except Exception as exc:
+                    logger.error(
+                        f"run_error candidate={candidate_id} node={last_node}: {exc}",
+                        extra={
+                            "event": "run_error",
+                            "candidate_id": candidate_id,
+                            "node": last_node,
+                            "error": str(exc),
+                        },
+                    )
                     await send_event({
                         "type": "run_error",
                         "node": last_node,
@@ -83,9 +114,16 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
                 await send_event({"type": "pong"})
 
     except WebSocketDisconnect:
-        pass
+        logger.info(
+            f"ws_disconnected candidate={candidate_id}",
+            extra={"event": "ws_disconnected", "candidate_id": candidate_id},
+        )
     except Exception:
-        pass
+        logger.error(
+            f"ws_error candidate={candidate_id}",
+            extra={"event": "ws_error", "candidate_id": candidate_id},
+            exc_info=True,
+        )
 
 
 def main():

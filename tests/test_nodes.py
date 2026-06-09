@@ -37,7 +37,7 @@ class TestSceneRouterNode:
     async def test_recognizes_scene(self):
         state: AgentState = {
             "candidate_id": "c001",
-            "current_stage": "screening",
+            "current_stage": "resume_screening",
             "conversation": [
                 {"role": "hr", "content": "帮我看看匹配度"}
             ],
@@ -79,7 +79,7 @@ class TestToolDispatcherNode:
     async def test_dispatches_tools_for_valid_scene(self):
         state: AgentState = {
             "candidate_id": "c001",
-            "current_stage": "screening",
+            "current_stage": "resume_screening",
             "detected_scene": "resume_screen",
             "tool_results": {},
             "tool_call_log": [],
@@ -113,7 +113,7 @@ class TestToolDispatcherNode:
     async def test_interview_schedule_triggers_migration(self):
         state: AgentState = {
             "candidate_id": "c001",
-            "current_stage": "screening",
+            "current_stage": "resume_screening",
             "stage_history": [],
             "detected_scene": "interview_invite",
             "tool_results": {},
@@ -126,4 +126,4 @@ class TestToolDispatcherNode:
             }
             result = await tool_dispatcher_node(state)
 
-        assert result["current_stage"] == "pending_interview"
+        assert result["current_stage"] == "tech_interview"

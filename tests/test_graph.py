@@ -6,7 +6,7 @@ from graph.state import AgentState
 class TestRouteAfterTools:
     def test_screening_resume_screen_routes_to_score(self):
         state: AgentState = {
-            "current_stage": "screening",
+            "current_stage": "resume_screening",
             "detected_scene": "resume_screen",
         }
         assert route_after_tools(state) == "score"
@@ -20,7 +20,7 @@ class TestRouteAfterTools:
 
     def test_interviewed_feedback_routes_to_score(self):
         state: AgentState = {
-            "current_stage": "interviewed",
+            "current_stage": "hr_interview",
             "detected_scene": "interview_feedback",
         }
         assert route_after_tools(state) == "score"

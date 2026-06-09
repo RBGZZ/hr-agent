@@ -35,7 +35,7 @@ class TestMockLLMProvider:
         result = await provider.score_candidate(
             resume={"education": [], "experience": [], "skills": []},
             jd={"title": "Java工程师", "requirements": []},
-            stage="screening",
+            stage="resume_screening",
             conversation=[]
         )
         assert "score" in result
@@ -65,6 +65,43 @@ class TestMockLLMProvider:
         ])
         assert "summary" in result
         assert "key_points" in result
+
+    @pytest.mark.asyncio
+    async def test_route_scene_returns_structured(self, provider):
+        result = await provider.route_scene(
+            stage="resume_screening",
+            conversation=[
+                {"role": "hr", "content": "帮我分析简历匹配度"},
+            ]
+        )
+        assert "scene_type" in result
+        assert "confidence" in result
+        assert "intent" in result
+        assert "reason" in result
+        assert 0 <= result["confidence"] <= 1
+
+    @pytest.mark.asyncio
+    async def test_route_scene_defaults_to_general_chat(self, provider):
+        """非特定阶段应返回 general_chat."""
+        result = await provider.route_scene(
+            stage="unknown_stage",
+            conversation=[]
+        )
+        assert result["scene_type"] == "general_chat"
+        assert result["confidence"] == 0.5
+
+    @pytest.mark.asyncio
+    async def test_generate_response_returns_string(self, provider):
+        result = await provider.generate_response(
+            scene="resume_screen",
+            candidate_name="张三",
+            stage="resume_screening",
+            tool_results={"get_candidate_resume": {}},
+            scores={"resume_screening": {"score": 82}},
+            template="{}"
+        )
+        assert isinstance(result, str)
+        assert len(result) > 0
 
 
 class TestLLMProviderFactory:

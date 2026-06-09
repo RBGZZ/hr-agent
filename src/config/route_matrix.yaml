@@ -40,7 +40,7 @@ matrix:
     info_query: []
     general_chat: [send_message]
 
-  screening:
+  resume_screening:
     greeting: []
     salary_talk: []
     ask_resume: []

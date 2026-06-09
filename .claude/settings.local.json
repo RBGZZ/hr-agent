@@ -13,7 +13,8 @@
       "Bash(cmd.exe *)",
       "Bash(powershell.exe *)",
       "Bash(git add *)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "Bash(python -c ' *)"
     ]
   }
 }

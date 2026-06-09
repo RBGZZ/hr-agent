@@ -6,10 +6,10 @@ from typing import TypedDict, Optional
 class Stage(str, Enum):
     NEW_GREETING = "new_greeting"
     COMMUNICATING = "communicating"
-    RESUME_SENT = "resume_sent"
-    SCREENING = "screening"
-    PENDING_INTERVIEW = "pending_interview"
-    INTERVIEWED = "interviewed"
+    RESUME_RECEIVED = "resume_received"
+    RESUME_SCREENING = "resume_screening"
+    TECH_INTERVIEW = "tech_interview"
+    HR_INTERVIEW = "hr_interview"
     OFFER_PENDING = "offer_pending"
     ELIMINATED = "eliminated"
 
@@ -60,6 +60,15 @@ class AgentState(TypedDict, total=False):
     pending_tools: list[str]
     tool_results: dict
     tool_call_log: list[dict]
+
+    # 工具调度参数
+    active_jd_id: str
+    interview_time_slot: str
+    interview_type: str
+    interview_id: str
+    has_resume: bool
+    interview_transcript: list[dict]
+    workflow_target: str
 
     # LLM 评分结果
     scores: dict

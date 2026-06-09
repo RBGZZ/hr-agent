@@ -1,5 +1,8 @@
 """EntryNode — 会话初始化和上下文加载."""
 from graph.state import AgentState
+from config.logging_setup import get_logger
+
+logger = get_logger("graph.entry")
 
 
 async def entry_node(state: AgentState) -> AgentState:
@@ -41,5 +44,14 @@ async def entry_node(state: AgentState) -> AgentState:
             "timestamp": "now",
         })
         updates["conversation"] = conversation
+
+    stage = updates.get("current_stage") or state.get("current_stage", "new_greeting")
+    conv = updates.get("conversation") or state.get("conversation", [])
+    logger.info("entry_node", extra={
+        "event": "entry",
+        "candidate_id": state.get("candidate_id", ""),
+        "stage": str(stage),
+        "conv_len": len(conv) if isinstance(conv, list) else 0,
+    })
 
     return updates

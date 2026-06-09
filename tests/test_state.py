@@ -6,8 +6,8 @@ from graph.state import AgentState, Stage, SceneType, IntentType
 class TestStage:
     def test_all_stages_defined(self):
         expected = [
-            "new_greeting", "communicating", "resume_sent",
-            "screening", "pending_interview", "interviewed",
+            "new_greeting", "communicating", "resume_received",
+            "resume_screening", "tech_interview", "hr_interview",
             "offer_pending", "eliminated",
         ]
         for s in expected:
@@ -57,10 +57,10 @@ class TestAgentState:
         state = AgentState(
             candidate_id="c001",
             candidate_name="张三",
-            current_stage="screening",
+            current_stage="resume_screening",
             detected_scene="resume_screen",
             scene_confidence=0.92,
         )
         assert state["candidate_id"] == "c001"
         assert state["candidate_name"] == "张三"
-        assert state["current_stage"] == "screening"
+        assert state["current_stage"] == "resume_screening"

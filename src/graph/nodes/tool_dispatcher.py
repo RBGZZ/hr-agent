@@ -1,15 +1,18 @@
 """ToolDispatcherNode — 根据场景查询路由矩阵并调用 MCP 工具."""
 from graph.state import AgentState
 from config.loader import get_tools_for_scene
+from config.logging_setup import get_logger
+
+logger = get_logger("graph.tool_dispatcher")
 
 TOOL_STAGE_TRIGGERS = {
     "schedule_interview": {
         "status": "scheduled",
-        "new_stage": "pending_interview",
+        "new_stage": "tech_interview",
     },
     "cancel_interview": {
         "success": True,
-        "new_stage": "screening",
+        "new_stage": "resume_screening",
     },
 }
 
@@ -77,6 +80,15 @@ async def tool_dispatcher_node(state: AgentState) -> AgentState:
     tools = get_tools_for_scene(stage, scene)
 
     if not tools:
+        logger.warning(
+            f"unsupported_scene stage={stage} scene={scene}",
+            extra={
+                "event": "unsupported_scene",
+                "candidate_id": state.get("candidate_id", ""),
+                "stage": stage,
+                "scene": scene,
+            },
+        )
         return {
             "tool_results": state.get("tool_results", {}),
             "tool_call_log": state.get("tool_call_log", []),
@@ -95,6 +107,18 @@ async def tool_dispatcher_node(state: AgentState) -> AgentState:
         migrated, next_stage = _check_stage_migration(tool_name, result)
         if migrated and next_stage:
             new_stage = next_stage
+
+    logger.info(
+        f"stage={stage} scene={scene} tools={tools} migrated={new_stage}",
+        extra={
+            "event": "tools_dispatched",
+            "candidate_id": state.get("candidate_id", ""),
+            "stage": stage,
+            "scene": scene,
+            "tools": tools,
+            "stage_migrated": new_stage,
+        },
+    )
 
     updates: AgentState = {
         "tool_results": tool_results,

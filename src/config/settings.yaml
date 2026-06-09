@@ -16,5 +16,7 @@ mcp:
   boss_api_key: ""
 
 logging:
-  level: "INFO"
-  audit_log_path: "logs/audit.log"
+  level: "${LOG_LEVEL:INFO}"
+  audit_log_path: "${AUDIT_LOG_PATH:logs/audit.jsonl}"
+  console_enabled: true
+  audit_enabled: true

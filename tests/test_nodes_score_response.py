@@ -12,7 +12,7 @@ class TestScoreNode:
     async def test_screening_triggers_scoring(self):
         state: AgentState = {
             "candidate_id": "c001",
-            "current_stage": "screening",
+            "current_stage": "resume_screening",
             "detected_scene": "resume_screen",
             "tool_results": {
                 "get_candidate_resume": {"parsed": {"skills": ["Java"]}},
@@ -29,8 +29,8 @@ class TestScoreNode:
 
             result = await score_node(state)
 
-        assert "screening" in result["scores"]
-        assert result["scores"]["screening"]["score"] == 82
+        assert "resume_screening" in result["scores"]
+        assert result["scores"]["resume_screening"]["score"] == 82
 
     @pytest.mark.asyncio
     async def test_non_scoring_stage_skips(self):
@@ -48,16 +48,16 @@ class TestResponseNode:
     async def test_generates_response(self):
         state: AgentState = {
             "candidate_name": "张三",
-            "current_stage": "screening",
+            "current_stage": "resume_screening",
             "detected_scene": "resume_screen",
-            "scores": {"screening": {"score": 82}},
+            "scores": {"resume_screening": {"score": 82}},
             "tool_results": {"get_candidate_resume": {}},
             "needs_hr_confirm": False,
         }
 
         with patch("graph.nodes.response.get_llm_provider") as mock_get:
             mock_provider = AsyncMock()
-            mock_provider.chat = AsyncMock(return_value="张三的匹配度：82分")
+            mock_provider.generate_response = AsyncMock(return_value="张三的匹配度：82分")
             mock_get.return_value = mock_provider
 
             result = await response_node(state)
@@ -77,7 +77,7 @@ class TestResponseNode:
 
         with patch("graph.nodes.response.get_llm_provider") as mock_get:
             mock_provider = AsyncMock()
-            mock_provider.chat = AsyncMock(return_value="关于薪资...")
+            mock_provider.generate_response = AsyncMock(return_value="关于薪资...")
             mock_get.return_value = mock_provider
 
             result = await response_node(state)

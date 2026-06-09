@@ -10,7 +10,7 @@ async def test_resume_screening_full_flow():
         "candidate_id": "c001",
         "hr_id": "hr_001",
         "last_hr_input": "帮我看看张三的简历跟这个岗位匹配度怎么样",
-        "current_stage": "screening",
+        "current_stage": "resume_screening",
         "conversation": [
             {"role": "candidate", "content": "您好，我对这个岗位感兴趣", "timestamp": "2026-06-01T09:00"},
             {"role": "hr", "content": "你好，请发一份简历", "timestamp": "2026-06-01T09:05"},
@@ -25,8 +25,8 @@ async def test_resume_screening_full_flow():
     assert result["detected_scene"] == "resume_screen"
     assert "get_candidate_resume" in result["tool_results"]
     assert "match_jd" in result["tool_results"]
-    assert "screening" in result["scores"]
-    assert result["scores"]["screening"]["score"] >= 0
+    assert "resume_screening" in result["scores"]
+    assert result["scores"]["resume_screening"]["score"] >= 0
     assert len(result["pending_response"]) > 0
     assert len(result["tool_call_log"]) >= 2
 

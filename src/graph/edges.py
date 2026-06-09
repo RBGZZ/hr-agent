@@ -2,9 +2,9 @@
 from graph.state import AgentState
 
 SCORE_TRIGGERS = {
-    ("screening", "resume_screen"),
-    ("resume_sent", "resume_screen"),
-    ("interviewed", "interview_feedback"),
+    ("resume_screening", "resume_screen"),
+    ("resume_received", "resume_screen"),
+    ("hr_interview", "interview_feedback"),
 }
 
 

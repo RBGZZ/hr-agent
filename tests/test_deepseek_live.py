@@ -115,7 +115,7 @@ if not SCORE_CASES:
     ]
     SCORE_CASES = [
         {"id": f"score_{i:02d}", "method": "score_candidate",
-         "input": {"resume_id": rid, "jd_id": jid, "stage": "screening", "conversation": []},
+         "input": {"resume_id": rid, "jd_id": jid, "stage": "resume_screening", "conversation": []},
          "validate": {"min_score": lo, "max_score": hi}}
         for i, (rid, jid, lo, hi) in enumerate(PAIRS)
     ]
@@ -220,13 +220,13 @@ if not RESPONSE_CASES:
                    "tool_results": {}, "scores": {}, "template": "{}"},
          "rubric": {"must_include": ["候选人称呼", "公司/岗位简介"]}},
         {"id": "gr_resume_screen_01", "method": "generate_response",
-         "input": {"scene": "resume_screen", "candidate_name": "张三", "stage": "screening",
+         "input": {"scene": "resume_screen", "candidate_name": "张三", "stage": "resume_screening",
                    "tool_results": {"get_candidate_resume": {"parsed": {"skills": ["Java", "Spring"]}},
                                     "match_jd": {"overall_score": 78, "dimensions": {"skill": 85, "experience": 72, "education": 80}}},
-                   "scores": {"screening": {"score": 82}}, "template": "{}"},
+                   "scores": {"resume_screening": {"score": 82}}, "template": "{}"},
          "rubric": {"must_include": ["匹配度评分", "候选人亮点", "风险提示", "建议操作"]}},
         {"id": "gr_interview_invite_01", "method": "generate_response",
-         "input": {"scene": "interview_invite", "candidate_name": "李四", "stage": "screening",
+         "input": {"scene": "interview_invite", "candidate_name": "李四", "stage": "resume_screening",
                    "tool_results": {"schedule_interview": {"interview_id": "int_001", "status": "scheduled"}},
                    "scores": {}, "template": "{}"},
          "rubric": {"must_include": ["面试时间选项", "面试形式", "预计时长"]}},
@@ -239,13 +239,13 @@ if not RESPONSE_CASES:
                    "tool_results": {}, "scores": {}, "template": "{}"},
          "rubric": {"must_include": ["薪资范围", "福利亮点"]}},
         {"id": "gr_follow_up_01", "method": "generate_response",
-         "input": {"scene": "follow_up", "candidate_name": "李四", "stage": "pending_interview",
+         "input": {"scene": "follow_up", "candidate_name": "李四", "stage": "tech_interview",
                    "tool_results": {}, "scores": {}, "template": "{}"},
          "rubric": {"must_include": ["跟进事项", "截止时间(如有)"]}},
         {"id": "gr_interview_feedback_01", "method": "generate_response",
-         "input": {"scene": "interview_feedback", "candidate_name": "王五", "stage": "interviewed",
+         "input": {"scene": "interview_feedback", "candidate_name": "王五", "stage": "hr_interview",
                    "tool_results": {"get_interview_feedback": {"ratings": {"communication": 4, "technical": 4, "overall": 4}}},
-                   "scores": {"interviewed": {"score": 80, "reasons": ["技术扎实"], "highlights": ["表达清晰"], "concerns": ["经验略浅"]}}, "template": "{}"},
+                   "scores": {"hr_interview": {"score": 80, "reasons": ["技术扎实"], "highlights": ["表达清晰"], "concerns": ["经验略浅"]}}, "template": "{}"},
          "rubric": {"must_include": ["各维度评分", "综合评价", "建议"]}},
         {"id": "gr_objection_handle_01", "method": "generate_response",
          "input": {"scene": "objection_handle", "candidate_name": "赵六", "stage": "communicating",

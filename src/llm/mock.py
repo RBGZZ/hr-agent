@@ -1,4 +1,5 @@
-"""Mock LLM Provider 用于测试."""
+"""Mock LLM Provider 用于测试 —— 所有方法返回固定 Mock 数据（不使用规则匹配）."""
+import json
 from llm.base import ILLMProvider
 
 
@@ -19,6 +20,13 @@ MOCK_SUMMARY = {
     "key_points": ["候选人主动打招呼", "HR请求简历"],
 }
 
+MOCK_SCENE_ROUTE = {
+    "scene_type": "general_chat",
+    "confidence": 0.5,
+    "intent": "candidate_msg",
+    "reason": "mock: default scene",
+}
+
 
 class MockLLMProvider(ILLMProvider):
     async def chat(self, messages: list[dict], **kwargs) -> str:
@@ -34,3 +42,29 @@ class MockLLMProvider(ILLMProvider):
 
     async def summarize_conversation(self, messages: list[dict]) -> dict:
         return dict(MOCK_SUMMARY)
+
+    async def route_scene(self, stage: str, conversation: list[dict]) -> dict:
+        """场景识别 — Mock 返回默认场景（替换关键词规则兜底）."""
+        # 根据 stage 给出合理的 mock 场景
+        stage_scene_map = {
+            "new_greeting": {"scene_type": "greeting", "confidence": 0.5, "intent": "candidate_msg"},
+            "resume_received": {"scene_type": "resume_screen", "confidence": 0.5, "intent": "hr_active"},
+            "resume_screening": {"scene_type": "resume_screen", "confidence": 0.5, "intent": "hr_active"},
+            "hr_interview": {"scene_type": "interview_feedback", "confidence": 0.5, "intent": "hr_active"},
+            "tech_interview": {"scene_type": "interview_invite", "confidence": 0.5, "intent": "hr_active"},
+        }
+        result = stage_scene_map.get(stage, dict(MOCK_SCENE_ROUTE))
+        result["reason"] = f"mock: stage={stage}"
+        return result
+
+    async def generate_response(
+        self,
+        scene: str,
+        candidate_name: str,
+        stage: str,
+        tool_results: dict,
+        scores: dict,
+        template: str
+    ) -> str:
+        """回复生成 — Mock 返回示例回复."""
+        return f"Mock response: 针对场景 [{scene}] 的自动回复。"

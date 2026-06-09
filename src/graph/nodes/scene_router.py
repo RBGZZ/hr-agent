@@ -1,35 +1,16 @@
-"""SceneRouterNode — 场景识别."""
+"""SceneRouterNode — 场景识别（始终走 LLM Provider，不使用规则匹配）."""
 from graph.state import AgentState
 from config.loader import load_settings
 from graph.provider import get_llm_provider
+from config.logging_setup import get_logger
 
-
-def _keyword_fallback(stage: str, conversation: list[dict]) -> dict:
-    """关键词兜底——当 LLM 不可用时做简单规则匹配."""
-    conv_text = " ".join(
-        m.get("content", "") for m in conversation[-5:]
-    )
-    if any(kw in conv_text for kw in ["匹配", "简历", "筛选", "JD", "岗位", "评估"]):
-        return {"scene_type": "resume_screen", "confidence": 0.6, "intent": "hr_active", "reason": "keyword: resume_screen"}
-    if any(kw in conv_text for kw in ["面试", "邀约", "安排"]):
-        return {"scene_type": "interview_invite", "confidence": 0.6, "intent": "hr_active", "reason": "keyword: interview"}
-    if any(kw in conv_text for kw in ["薪资", "待遇", "工资", "薪酬"]):
-        return {"scene_type": "salary_talk", "confidence": 0.6, "intent": "candidate_msg", "reason": "keyword: salary"}
-    if any(kw in conv_text for kw in ["发一份简历", "发简历", "投递"]):
-        return {"scene_type": "ask_resume", "confidence": 0.6, "intent": "hr_active", "reason": "keyword: ask_resume"}
-    return {"scene_type": "general_chat", "confidence": 0.5, "intent": "candidate_msg", "reason": "fallback"}
+logger = get_logger("graph.scene_router")
 
 
 async def _call_llm_route(stage: str, conversation: list[dict]) -> dict:
-    """调用 LLM 做场景识别。生产用 DeepSeek，Mock 时用关键词兜底."""
-    try:
-        provider = get_llm_provider()
-        # 如果 provider 有 route_scene 方法（DeepSeek），使用它
-        if hasattr(provider, 'route_scene'):
-            return await provider.route_scene(stage, conversation)
-    except Exception:
-        pass
-    return _keyword_fallback(stage, conversation)
+    """调用 LLM Provider 做场景识别（DeepSeek 生产 / Mock 返回固定值）."""
+    provider = get_llm_provider()
+    return await provider.route_scene(stage, conversation)
 
 
 async def scene_router_node(state: AgentState) -> AgentState:
@@ -47,9 +28,27 @@ async def scene_router_node(state: AgentState) -> AgentState:
     confidence = result.get("confidence", 0.0)
     needs_confirm = confidence < threshold
 
+    scene = result.get("scene_type", "general_chat")
+    intent = result.get("intent", "candidate_msg")
+    reason = result.get("reason", "")
+
+    logger.info(
+        f"scene={scene} confidence={confidence:.0%} intent={intent}",
+        extra={
+            "event": "scene_routed",
+            "candidate_id": state.get("candidate_id", ""),
+            "stage": stage,
+            "scene": scene,
+            "confidence": round(confidence, 4),
+            "intent": intent,
+            "needs_confirm": needs_confirm,
+            "reason": reason,
+        },
+    )
+
     return {
-        "detected_scene": result.get("scene_type", "general_chat"),
+        "detected_scene": scene,
         "scene_confidence": confidence,
-        "intent": result.get("intent", "candidate_msg"),
+        "intent": intent,
         "needs_hr_confirm": needs_confirm,
     }
