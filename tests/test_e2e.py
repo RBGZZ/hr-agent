@@ -7,7 +7,7 @@ from graph.state import AgentState
 @pytest.mark.asyncio
 async def test_resume_screening_full_flow():
     state: AgentState = {
-        "candidate_id": "c001",
+        "candidate_id": "resume_01",
         "hr_id": "hr_001",
         "last_hr_input": "帮我看看张三的简历跟这个岗位匹配度怎么样",
         "current_stage": "resume_screening",
@@ -19,7 +19,7 @@ async def test_resume_screening_full_flow():
         "unprocessed_events": [],
     }
 
-    config = {"configurable": {"thread_id": "e2e_test_001"}}
+    config = {"configurable": {"thread_id": "e2e_resume_01"}}
     result = await graph_app.ainvoke(state, config)
 
     assert result["detected_scene"] == "resume_screen"
