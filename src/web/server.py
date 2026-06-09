@@ -150,20 +150,20 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
 
 
 def main():
-    import sys
+    import sys, os
     import uvicorn
 
-    # 确保 src 在 Python path 中（支持从项目根目录启动）
     src_dir = str(Path(__file__).parent.parent)
     if src_dir not in sys.path:
         sys.path.insert(0, src_dir)
 
+    reload = os.getenv("WEB_RELOAD", "").lower() == "true"
     uvicorn.run(
         "web.server:app",
         host="0.0.0.0",
         port=8080,
-        reload=True,
-        reload_dirs=[src_dir],
+        reload=reload,
+        reload_dirs=[src_dir] if reload else None,
     )
 
 

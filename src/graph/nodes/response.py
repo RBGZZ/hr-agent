@@ -29,6 +29,7 @@ async def response_node(state: AgentState) -> AgentState:
             tool_results=tool_results,
             scores=scores,
             template=str(template),
+            conversation=state.get("conversation", []),
         )
     else:
         # 通用 chat 回退

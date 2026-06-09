@@ -67,9 +67,8 @@ def load_response_templates() -> dict:
         return yaml.safe_load(f)
 
 
-def get_tools_for_scene(stage: str, scene: str) -> list[str]:
-    """查询路由矩阵，返回工具列表."""
+def get_scene_workflow(scene: str) -> str:
+    """查询场景→工作流映射."""
     matrix = load_route_matrix()
-    stage_routes = matrix.get("matrix", {}).get(stage, {})
-    tools = stage_routes.get(scene, [])
-    return tools if tools else []
+    mapping = matrix.get("scene_to_workflow", {})
+    return mapping.get(scene, "message_workflow")

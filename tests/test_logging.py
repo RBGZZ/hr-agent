@@ -148,65 +148,32 @@ class TestNodeLogging:
         assert hasattr(records[0], "scene")
 
     @pytest.mark.asyncio
-    async def test_tool_dispatcher_logs(self, caplog):
-        """ToolDispatcher 应输出 tools_dispatched 事件日志."""
-        from graph.nodes.tool_dispatcher import tool_dispatcher_node
+    async def test_message_workflow_logs(self, caplog):
+        """MessageWorkflow 应输出日志."""
+        from graph.nodes.workflows.message_workflow import message_workflow_node
         from graph.state import AgentState
-
         caplog.set_level(logging.INFO)
-        state: AgentState = {
-            "candidate_id": "c003",
-            "current_stage": "resume_screening",
-            "detected_scene": "general_chat",
-            "tool_results": {},
-            "tool_call_log": [],
-        }
-        await tool_dispatcher_node(state)
-
-        records = [r for r in caplog.records if r.name == "graph.tool_dispatcher"]
+        state: AgentState = {"candidate_id": "resume_01", "last_hr_input": "你好"}
+        await message_workflow_node(state)
+        records = [r for r in caplog.records if r.name == "graph.message_workflow"]
         assert len(records) >= 1
-        assert records[0].event == "tools_dispatched"
+        assert records[0].event == "message_sent"
 
     @pytest.mark.asyncio
-    async def test_unsupported_scene_logs_warning(self, caplog):
-        """不支持的 (stage, scene) 应输出 WARNING 日志."""
-        from graph.nodes.tool_dispatcher import tool_dispatcher_node
+    async def test_resume_score_logs(self, caplog):
+        """ResumeScore 在评分时输出日志."""
+        from graph.nodes.scores.resume_score import resume_score_node
         from graph.state import AgentState
-
-        caplog.set_level(logging.WARNING)
-        state: AgentState = {
-            "candidate_id": "c004",
-            "current_stage": "new_greeting",
-            "detected_scene": "resume_screen",
-            "tool_results": {},
-            "tool_call_log": [],
-        }
-        await tool_dispatcher_node(state)
-
-        warnings = [r for r in caplog.records if r.levelname == "WARNING"]
-        assert len(warnings) >= 1
-        assert "unsupported_scene" in warnings[0].getMessage()
-
-    @pytest.mark.asyncio
-    async def test_score_node_logs(self, caplog):
-        """ScoreNode 在评分时输出 score_computed 事件."""
-        from graph.nodes.score import score_node
-        from graph.state import AgentState
-
         caplog.set_level(logging.INFO)
         state: AgentState = {
-            "candidate_id": "c005",
             "current_stage": "resume_screening",
-            "detected_scene": "resume_screen",
-            "scores": {},
-            "tool_results": {"get_candidate_resume": {"parsed": {}}},
-            "conversation": [],
+            "tool_results": {"get_candidate_resume": {"parsed": {"skills": ["Java"]}}},
+            "scores": {}, "conversation": [],
         }
-        await score_node(state)
-
-        records = [r for r in caplog.records if r.name == "graph.score"]
+        await resume_score_node(state)
+        records = [r for r in caplog.records if r.name == "graph.resume_score"]
         assert len(records) >= 1
-        assert records[0].event == "score_computed"
+        assert records[0].event == "resume_scored"
         assert hasattr(records[0], "score")
 
     @pytest.mark.asyncio

@@ -134,9 +134,17 @@ class DeepSeekProvider(ILLMProvider):
         stage: str,
         tool_results: dict,
         scores: dict,
-        template: str
+        template: str,
+        conversation: list[dict] | None = None,
     ) -> str:
         """生成最终回复（ResponseNode 专用）."""
+        conv_text = ""
+        if conversation:
+            recent = conversation[-6:]  # 最近6轮对话
+            conv_text = "\n对话历史:\n" + "\n".join(
+                f"{'候选人' if m.get('role')=='candidate' else 'HR'}: {m.get('content','')[:200]}"
+                for m in recent
+            )
         prompt = RESPONSE_PROMPT.format(
             scene=scene,
             candidate_name=candidate_name,
@@ -145,6 +153,7 @@ class DeepSeekProvider(ILLMProvider):
             scores=json.dumps(scores, ensure_ascii=False),
             template=template,
         )
+        prompt += conv_text
         return await self.chat([
             {"role": "system", "content": prompt},
             {"role": "user", "content": "请生成回复。"},

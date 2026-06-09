@@ -64,7 +64,8 @@ class MockLLMProvider(ILLMProvider):
         stage: str,
         tool_results: dict,
         scores: dict,
-        template: str
+        template: str,
+        conversation: list[dict] | None = None,
     ) -> str:
         """回复生成 — Mock 返回示例回复."""
         return f"Mock response: 针对场景 [{scene}] 的自动回复。"

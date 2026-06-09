@@ -1,101 +1,15 @@
-# 阶段 × 场景 → 工具列表 路由矩阵
-# msg  = send_message / get_conversation_history
-# scr  = get_candidate_resume + match_jd
-# inv  = schedule_interview
-# —    = 不支持
+# 场景 → 工作流 路由映射 (V2)
+# SceneRouter 的输出决定走哪个工作流节点，不再在此查工具列表
+# 工具调用由各工作流节点内部管理
 
-matrix:
-  new_greeting:
-    greeting: [send_message]
-    salary_talk: [send_message]
-    resume_screen: []
-    interview_invite: []
-    interview_feedback: []
-    follow_up: []
-    objection_handle: []
-    info_query: [send_message]
-    general_chat: [send_message]
-
-  communicating:
-    greeting: [send_message]
-    salary_talk: [send_message]
-    ask_resume: [send_message]
-    resume_screen: []
-    interview_invite: []
-    interview_feedback: []
-    follow_up: [send_message]
-    objection_handle: [send_message]
-    info_query: [send_message]
-    general_chat: [send_message]
-
-  resume_sent:
-    greeting: []
-    salary_talk: []
-    ask_resume: []
-    resume_screen: [get_candidate_resume, match_jd]
-    interview_invite: []
-    interview_feedback: []
-    follow_up: []
-    objection_handle: []
-    info_query: []
-    general_chat: [send_message]
-
-  resume_screening:
-    greeting: []
-    salary_talk: []
-    ask_resume: []
-    resume_screen: [get_candidate_resume, match_jd]
-    interview_invite: [schedule_interview]
-    interview_feedback: []
-    follow_up: []
-    objection_handle: []
-    info_query: []
-    general_chat: [send_message]
-
-  pending_interview:
-    greeting: []
-    salary_talk: []
-    ask_resume: []
-    resume_screen: []
-    interview_invite: [schedule_interview]
-    interview_feedback: []
-    follow_up: [send_message]
-    objection_handle: []
-    info_query: []
-    general_chat: [send_message]
-
-  interviewed:
-    greeting: []
-    salary_talk: [send_message]
-    ask_resume: []
-    resume_screen: [get_candidate_resume, match_jd]
-    interview_invite: []
-    interview_feedback: [get_interview_feedback]
-    follow_up: [send_message]
-    objection_handle: []
-    info_query: []
-    general_chat: [send_message]
-
-  offer_pending:
-    greeting: []
-    salary_talk: []
-    ask_resume: []
-    resume_screen: []
-    interview_invite: []
-    interview_feedback: []
-    follow_up: [send_message]
-    objection_handle: []
-    info_query: []
-    general_chat: [send_message]
-
-  eliminated:
-    greeting: []
-    salary_talk: []
-    ask_resume: []
-    resume_screen: []
-    interview_invite: []
-    interview_feedback: []
-    follow_up: []
-    objection_handle: []
-    info_query: []
-    general_chat: []
+scene_to_workflow:
+  greeting: message_workflow
+  salary_talk: message_workflow
+  ask_resume: message_workflow
+  resume_screen: resume_screen_workflow
+  interview_invite: interview_invite_workflow
+  interview_feedback: interview_feedback_workflow
+  follow_up: message_workflow
+  objection_handle: message_workflow
+  info_query: message_workflow
+  general_chat: message_workflow
