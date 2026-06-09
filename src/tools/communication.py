@@ -22,3 +22,15 @@ async def get_conversation_history(candidate_id: str, limit: int = 20) -> ToolRe
 async def send_greeting(candidate_id: str) -> ToolResult:
     return await send_message(candidate_id=candidate_id,
         content="您好，看到您的简历认为您很适合我们当前在招的岗位，方便聊聊吗？")
+
+
+@tool(name="send_offer", description="发送 offer（仅在 HR 决策授权后本轮可用）", tags=["comm", "write"])
+async def send_offer(candidate_id: str, content: str) -> ToolResult:
+    result = get_store().record_outbound(candidate_id, content)
+    return ToolResult.ok(result, summary="offer sent")
+
+
+@tool(name="send_rejection", description="发送拒信（仅在 HR 决策授权后本轮可用）", tags=["comm", "write"])
+async def send_rejection(candidate_id: str, content: str) -> ToolResult:
+    result = get_store().record_outbound(candidate_id, content)
+    return ToolResult.ok(result, summary="rejection sent")

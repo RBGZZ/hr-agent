@@ -108,6 +108,11 @@ class CandidateStore:
             self._append_msg(cid, "candidate", reply)
         return {"message_id": f"msg_{uuid.uuid4().hex[:8]}", "status": "sent"}
 
+    def record_outbound(self, cid: str, content: str) -> dict:
+        """Record an outbound HR message (offer/rejection) — no simulated reply, no delay."""
+        self._append_msg(cid, "hr", content)
+        return {"message_id": f"msg_{uuid.uuid4().hex[:8]}", "status": "sent"}
+
     def _generate_reply(self, cid: str, hr_msg: str) -> str | None:
         c = self._candidates.get(cid, {})
         if any(kw in hr_msg for kw in ["简历", "发一份", "发来"]):
