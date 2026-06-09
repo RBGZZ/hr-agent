@@ -101,23 +101,16 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
             if msg_type == "send_resume":
                 store = get_store()
                 resume = store.get_resume(candidate_id)
-                # Build realistic resume message from test bank data
-                name_from_edu = ""
                 parsed = resume.get("parsed", {})
-                if parsed.get("education"):
-                    name_from_edu = parsed["education"][0].get("school", "")
+                name_from_edu = parsed["education"][0].get("school", "") if parsed.get("education") else ""
                 skills_list = [s["name"] for s in parsed.get("skills", [])[:5]]
-                resume_msg = "您好，这是我的简历。"
-                if name_from_edu:
-                    resume_msg += f"我毕业于{name_from_edu}，"
-                if skills_list:
-                    resume_msg += f"掌握{'、'.join(skills_list)}等技术。"
-                resume_msg += "请帮我分析一下匹配度。"
+                resume_msg = f"您好，这是我的简历。我毕业于{name_from_edu}，掌握{'、'.join(skills_list)}等技术。请帮我分析一下匹配度。" if name_from_edu else "您好，这是我的简历。请帮我分析一下匹配度。"
 
                 conv = store.get_conversation(candidate_id) or []
-                conv.append({"role": "candidate", "content": resume_msg, "timestamp": "now",
-                             "has_resume": True})
-                await send_event({"type": "hr_echo", "content": resume_msg, "candidate_id": candidate_id})
+                conv.append({"role": "candidate", "content": resume_msg, "timestamp": "now"})
+                # Echo as candidate message (left-aligned)
+                await send_event({"type": "hr_echo", "content": resume_msg, "candidate_id": candidate_id, "role": "candidate"})
+                # Trigger graph to analyze
                 initial_state = _build_initial_state(candidate_id, hr_id, resume_msg, conv)
                 await _run_and_stream(ws, send_event, initial_state, candidate_id, logger)
 

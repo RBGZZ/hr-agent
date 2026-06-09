@@ -170,7 +170,7 @@ function connect(){
 
 function handle(ev){
   switch(ev.type){
-    case"hr_echo":addChat("hr",ev.content);document.getElementById("el").innerHTML="";currentRun=[];resetNodeBar();$ts.textContent="运行中...";addLoading();break;
+    case"hr_echo":addChat(ev.role==="candidate"?"ag":"hr",ev.content);document.getElementById("el").innerHTML="";currentRun=[];resetNodeBar();$ts.textContent="运行中...";addLoading();break;
     case"resume_sent":addChat("ag","📎 简历已发送 (从题库提取)");break;
     case"run_start":break;
     case"node_done":
