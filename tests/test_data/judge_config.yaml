@@ -1,0 +1,10 @@
+# LLM Judge 配置文件
+judge:
+  provider: "${JUDGE_PROVIDER:deepseek}"
+  model: "deepseek-chat"
+  threshold:
+    score_min: 60
+    dimensions_pass_rate: 0.75
+  retry:
+    max_retries: 2
+    backoff_seconds: 5
