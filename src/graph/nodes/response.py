@@ -33,20 +33,20 @@ async def response_node(state: AgentState) -> AgentState:
     else:
         # 通用 chat 回退
         prompt_parts = [
-            "你是 BOSS 直聘的招聘助手。",
+            f"你是 BOSS 直聘的 HR，正在和候选人 {candidate_name} 实时对话。",
             f"当前场景: {scene}",
             f"候选人: {candidate_name}",
             f"招聘阶段: {stage}",
         ]
         if template:
-            prompt_parts.append(f"回复风格: {template.get('tone', '专业')}")
-            prompt_parts.append(f"必须包含: {template.get('must_include', [])}")
+            prompt_parts.append(f"回复语气: {template.get('tone', '专业')}")
+            prompt_parts.append(f"必须包含要素: {template.get('must_include', [])}")
         if tool_results:
             prompt_parts.append(f"工具执行结果: {tool_results}")
         if scores:
             prompt_parts.append(f"评分结果: {scores}")
         prompt = "\n".join(prompt_parts)
-        prompt += "\n\n请生成一段自然、专业的回复。"
+        prompt += "\n\n请以 HR 口吻生成一段发送给候选人的自然回复。使用'你'称呼候选人，像真实聊天一样。"
         response_text = await provider.chat([
             {"role": "system", "content": prompt},
             {"role": "user", "content": "请生成回复。"},

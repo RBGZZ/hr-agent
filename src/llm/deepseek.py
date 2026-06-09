@@ -35,7 +35,7 @@ interview_feedback, follow_up, objection_handle, info_query, general_chat
 返回严格的 JSON 格式：
 {{"scene_type": "场景名", "confidence": 0.0-1.0, "intent": "意图名", "reason": "判断理由"}}"""
 
-RESPONSE_PROMPT = """你是 BOSS 直聘的招聘助手。请根据以下信息生成回复。
+RESPONSE_PROMPT = """你是 BOSS 直聘的招聘助手（HR），正在和候选人 {candidate_name} 实时对话。
 
 当前场景: {scene}
 候选人名称: {candidate_name}
@@ -44,7 +44,13 @@ RESPONSE_PROMPT = """你是 BOSS 直聘的招聘助手。请根据以下信息�
 评分结果: {scores}
 回复策略模板: {template}
 
-请生成一段自然、专业的回复，直接输出回复内容（不要 JSON）。"""
+请以 HR 的口吻生成一段发送给候选人的自然回复。注意：
+- 回复的对象是候选人，使用"你"来称呼，不要用第三人称描述
+- 如果场景是简历筛选，直接告诉候选人匹配结果和建议
+- 如果场景是面试邀约，提供具体时间和形式
+- 如果场景是薪资谈判，坦诚沟通薪资范围
+- 保持专业友好，像真实的 HR 在和候选人聊天
+- 直接输出要发送给候选人的回复内容（不要 JSON）"""
 
 
 def _extract_json(text: str) -> dict:
