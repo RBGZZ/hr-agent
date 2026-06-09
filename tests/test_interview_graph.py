@@ -89,3 +89,15 @@ async def test_interview_graph_end_to_end(monkeypatch):
     assert result["report"]
     assert get_store().get_stage("resume_03") == "hr_interview"
     assert INTERVIEW_NODES == ["ingest_record", "interview_score", "report"]
+
+
+@pytest.mark.asyncio
+async def test_mock_interview_source_produces_record(monkeypatch):
+    monkeypatch.setenv("SKIP_INTERVIEW_SIM", "true")   # force canned path (no live API)
+    from tools.interview_source import generate_mock_interview
+    from tools.datastore import get_store
+    rec = await generate_mock_interview("resume_01", "tech")
+    assert rec.has_content()                      # canned transcript present
+    assert rec.interview_type == "tech"
+    stored = get_store().get_interview_record("resume_01", rec.interview_id)
+    assert stored is not None
