@@ -61,3 +61,13 @@ async def test_resume_score_persists_stage_to_store(monkeypatch):
                          "scores": {}}
     await mod.resume_score_node(state)
     assert get_store().get_stage("resume_01") == "tech_interview"
+
+
+@pytest.mark.asyncio
+async def test_entry_reads_stage_from_store():
+    from graph.nodes.entry import entry_node
+    from tools.datastore import get_store
+    get_store().set_stage("resume_01", "tech_interview")
+    # state carries a STALE stage; entry must prefer the store's value
+    result = await entry_node({"candidate_id": "resume_01", "current_stage": "new_greeting"})
+    assert result["current_stage"] == "tech_interview"

@@ -19,16 +19,16 @@ async def entry_node(state: AgentState) -> AgentState:
         if key not in state:
             updates[key] = default
 
-    # Auto-fetch candidate info
+    # Auto-fetch candidate info — store is the source of truth for stage
     try:
         info = await registry.execute("get_candidate_state", candidate_id=cid)
         updates["candidate_name"] = info.data.get("name", "")
         stage = info.data.get("stage", "new_greeting")
-        if "current_stage" not in state:
-            updates["current_stage"] = stage
+        updates["current_stage"] = stage            # always trust the store
     except Exception:
         updates["candidate_name"] = f"候选人{cid}"
         stage = state.get("current_stage", "new_greeting")
+        updates["current_stage"] = stage
 
     # Check resume
     has_resume = False

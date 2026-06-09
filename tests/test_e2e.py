@@ -11,6 +11,8 @@ async def test_resume_screening_full_flow():
     from graph.provider import reset_provider
     os.environ["LLM_PROVIDER"] = "mock"
     reset_provider()
+    from tools.datastore import get_store
+    get_store().set_stage("resume_01", "resume_screening")
     state: AgentState = {
         "candidate_id": "resume_01",
         "hr_id": "hr_001",
@@ -57,6 +59,8 @@ async def test_unsupported_scene_flow():
 
 @pytest.mark.asyncio
 async def test_communicating_general_chat_no_scoring():
+    from tools.datastore import get_store
+    get_store().set_stage("c002", "communicating")
     state: AgentState = {
         "candidate_id": "c002",
         "hr_id": "hr_001",

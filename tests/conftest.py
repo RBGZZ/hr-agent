@@ -33,6 +33,15 @@ def _reset_logging():
     yield
 
 
+@pytest.fixture(autouse=True)
+def _reset_store():
+    """Fresh CandidateStore per test — store is the source of truth, so isolate it."""
+    import tools.datastore as ds
+    ds._store = None
+    yield
+    ds._store = None
+
+
 # ── Live test fixtures ──
 
 @pytest.fixture
