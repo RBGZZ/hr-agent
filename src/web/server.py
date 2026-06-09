@@ -8,10 +8,12 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 
 from graph.graph import stream_graph, ALL_NODES
+from graph.interview_graph import stream_interview_graph
 from graph.state import AgentState
 from config.loader import load_settings
 from config.logging_setup import setup_logging, get_logger
 from tools.datastore import get_store
+from tools.interview_source import generate_mock_interview
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -51,6 +53,39 @@ async def list_jds():
 @app.get("/api/jds/{jd_id}")
 async def get_jd_detail(jd_id: str):
     return get_store().get_jd(jd_id)
+
+
+# ── Interview scoring agent doors ──
+
+@app.post("/api/candidates/{cid}/mock-interview")
+async def mock_interview(cid: str, body: dict | None = None):
+    itype = (body or {}).get("interview_type", "tech")
+    rec = await generate_mock_interview(cid, itype)
+    return {"interview_id": rec.interview_id, "record": rec.to_dict()}
+
+
+@app.post("/api/interviews/{interview_id}/score")
+async def score_interview(interview_id: str, body: dict | None = None):
+    cid = (body or {}).get("candidate_id", "")
+    store = get_store()
+    rec = store.get_interview_record(cid, interview_id)
+    if rec is None:
+        return {"error": "record_not_found"}
+    init = {"candidate_id": cid, "interview_record": rec.to_dict(), "scores": {}}
+    config = {"configurable": {"thread_id": f"score_{cid}_{interview_id}"}}
+    events = []
+    async for ev in stream_interview_graph(init, config):
+        events.append(ev)
+    final = events[-2]["state"] if len(events) >= 2 else {}
+    return {"verdict": final.get("verdict"), "report": final.get("report"),
+            "scores": final.get("scores", {}), "events": events}
+
+
+@app.get("/api/candidates/{cid}/pipeline")
+async def candidate_pipeline(cid: str):
+    store = get_store()
+    return {"candidate_id": cid, "stage": store.get_stage(cid),
+            "scores": store.get_scores(cid)}
 
 
 def _build_initial_state(candidate_id: str, hr_id: str, content: str, conv: list[dict]) -> AgentState:
