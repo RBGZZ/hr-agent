@@ -7,10 +7,9 @@ from graph.nodes.entry import entry_node
 from graph.nodes.scene_router import scene_router_node
 from graph.nodes.workflows import (
     message_workflow_node, resume_screen_workflow_node,
-    interview_invite_workflow_node, interview_feedback_workflow_node,
-    interview_sim_workflow_node,
+    interview_invite_workflow_node,
 )
-from graph.nodes.scores import resume_score_node, interview_score_node
+from graph.nodes.scores import resume_score_node
 from graph.nodes.response import response_node
 from graph.nodes.end import end_node
 from graph.edges import route_scene_to_workflow
@@ -24,10 +23,7 @@ def build_graph() -> StateGraph:
     builder.add_node("message_workflow", message_workflow_node)
     builder.add_node("resume_screen_workflow", resume_screen_workflow_node)
     builder.add_node("interview_invite_workflow", interview_invite_workflow_node)
-    builder.add_node("interview_feedback_workflow", interview_feedback_workflow_node)
-    builder.add_node("interview_sim_workflow", interview_sim_workflow_node)
     builder.add_node("resume_score", resume_score_node)
-    builder.add_node("interview_score", interview_score_node)
     builder.add_node("response", response_node)
     builder.add_node("end", end_node)
 
@@ -38,17 +34,12 @@ def build_graph() -> StateGraph:
         "message_workflow": "message_workflow",
         "resume_screen_workflow": "resume_screen_workflow",
         "interview_invite_workflow": "interview_invite_workflow",
-        "interview_feedback_workflow": "interview_feedback_workflow",
-        "interview_sim_workflow": "interview_sim_workflow",
     })
 
     builder.add_edge("message_workflow", "response")
     builder.add_edge("resume_screen_workflow", "resume_score")
     builder.add_edge("resume_score", "response")          # pass or fail → response
-    builder.add_edge("interview_sim_workflow", "interview_score")
-    builder.add_edge("interview_score", "response")       # score → response (stage advanced in node)
     builder.add_edge("interview_invite_workflow", "response")
-    builder.add_edge("interview_feedback_workflow", "interview_score")
     builder.add_edge("response", "end")
 
     return builder
@@ -65,8 +56,7 @@ graph_app = compile_graph()
 # ── Streaming support for web UI ─────────────────────────────
 
 ALL_NODES = ["entry", "scene_router", "message_workflow", "resume_screen_workflow",
-             "interview_invite_workflow", "interview_feedback_workflow",
-             "interview_sim_workflow", "resume_score", "interview_score", "response"]
+             "interview_invite_workflow", "resume_score", "response"]
 
 
 def _make_serializable(obj):
@@ -128,10 +118,7 @@ def _extract_key_fields(state: dict, node_name: str) -> dict:
         "message_workflow": ["tools_called"],
         "resume_screen_workflow": ["tools_called"],
         "interview_invite_workflow": ["tools_called", "stage_changed"],
-        "interview_feedback_workflow": ["tools_called"],
-        "interview_sim_workflow": ["interview_transcript_length"],
         "resume_score": ["scores"],
-        "interview_score": ["scores"],
         "response": ["pending_response"],
     }
     keys = extractors.get(node_name, [])

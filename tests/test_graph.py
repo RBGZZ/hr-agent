@@ -19,3 +19,10 @@ class TestRouteSceneToWorkflow:
     def test_interview_sim_workflow_target(self):
         state: AgentState = {"workflow_target": "interview_sim_workflow"}
         assert route_scene_to_workflow(state) == "interview_sim_workflow"
+
+
+def test_conversation_graph_has_no_interview_nodes():
+    from graph.graph import ALL_NODES
+    for n in ("interview_sim_workflow", "interview_feedback_workflow", "interview_score"):
+        assert n not in ALL_NODES
+    assert "resume_score" in ALL_NODES and "response" in ALL_NODES

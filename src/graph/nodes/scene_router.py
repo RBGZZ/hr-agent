@@ -12,7 +12,7 @@ SCENE_TO_WORKFLOW = {
     "ask_resume": "message_workflow",
     "resume_screen": "resume_screen_workflow",
     "interview_invite": "interview_invite_workflow",
-    "interview_feedback": "interview_feedback_workflow",
+    "interview_feedback": "message_workflow",
     "follow_up": "message_workflow",
     "objection_handle": "message_workflow",
     "info_query": "message_workflow",
@@ -29,16 +29,6 @@ async def _call_llm_route(stage: str, conversation: list[dict]) -> dict:
 async def scene_router_node(state: AgentState) -> AgentState:
     stage = state.get("current_stage", "new_greeting")
     conversation = state.get("conversation", [])
-
-    # Interview stages: skip LLM, route directly to interview simulation
-    if stage in ("tech_interview", "hr_interview"):
-        return {
-            "detected_scene": "interview_sim",
-            "scene_confidence": 1.0,
-            "intent": "candidate_msg",
-            "needs_hr_confirm": False,
-            "workflow_target": "interview_sim_workflow",
-        }
 
     limit = 20
     recent = conversation[-limit:]
