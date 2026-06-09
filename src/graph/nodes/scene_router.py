@@ -52,7 +52,9 @@ async def scene_router_node(state: AgentState) -> AgentState:
     needs_confirm = confidence < threshold
 
     scene = result.get("scene_type", "general_chat")
-    intent = result.get("intent", "candidate_msg")
+    # Persona is known by the caller (web=candidate, CLI=HR) and set per-turn;
+    # fall back to the LLM's guess only when the caller didn't specify it.
+    intent = state.get("intent") or result.get("intent", "candidate_msg")
     reason = result.get("reason", "")
 
     logger.info(

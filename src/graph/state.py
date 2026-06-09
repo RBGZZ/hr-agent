@@ -4,6 +4,15 @@ from typing import TypedDict, Optional
 
 
 class Stage(str, Enum):
+    """候选人招聘生命周期阶段（v2 架构，共 8 个）.
+
+    主流转: new_greeting → communicating → resume_received → resume_screening
+            → tech_interview → hr_interview → offer_pending
+    任意阶段均可 → eliminated。
+
+    注: v1 的 resume_sent / screening / pending_interview / interviewed 已被此枚举取代。
+    archive 中 proposal 提到的"10 阶段"为笔误——实为增 4 删 4、净 8 阶段。
+    """
     NEW_GREETING = "new_greeting"
     COMMUNICATING = "communicating"
     RESUME_RECEIVED = "resume_received"

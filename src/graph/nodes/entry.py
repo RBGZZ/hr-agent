@@ -54,11 +54,14 @@ async def entry_node(state: AgentState) -> AgentState:
             except Exception:
                 pass
 
-    # Append HR input to conversation
+    # Append the operator's input to conversation. Role depends on persona:
+    # web operator role-plays the candidate (intent=candidate_msg → role=candidate);
+    # CLI/HR operator issues HR commands (default → role=hr).
     last_input = state.get("last_hr_input", "")
     if last_input:
+        msg_role = "candidate" if state.get("intent") == "candidate_msg" else "hr"
         conversation = list(state.get("conversation", [])) or updates.get("conversation", [])
-        conversation.append({"role": "hr", "content": last_input, "timestamp": "now"})
+        conversation.append({"role": msg_role, "content": last_input, "timestamp": "now"})
         updates["conversation"] = conversation
 
     logger.info("entry_node", extra={

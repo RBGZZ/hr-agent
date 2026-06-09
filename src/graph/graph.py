@@ -96,17 +96,16 @@ async def stream_graph(initial_state: AgentState, config: dict):
             node_times[node_name] = elapsed
             clean = _make_serializable(accumulated)
 
-            # Emit tool_call events if tool_call_log changed
-            prev_log = []
-            new_log = accumulated.get("tool_call_log", [])
-            if len(new_log) > len(prev_log):
-                for entry in new_log[len(prev_log):]:
-                    yield {
-                        "type": "tool_call_done",
-                        "node": node_name,
-                        "tool_name": entry.get("tool", "?"),
-                        "result": entry.get("result", {}),
-                    }
+            # Emit tool_call events for tools THIS node called. `state_update` is the
+            # per-node delta (astream stream_mode="updates"); reading from `accumulated`
+            # would re-emit prior nodes' logs on every subsequent node.
+            for entry in state_update.get("tool_call_log") or []:
+                yield {
+                    "type": "tool_call_done",
+                    "node": node_name,
+                    "tool_name": entry.get("tool", "?"),
+                    "result": entry.get("result", {}),
+                }
 
             yield {
                 "type": "node_done", "node": node_name, "step": step,

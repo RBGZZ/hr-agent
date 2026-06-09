@@ -18,6 +18,7 @@ async def run_agent(candidate_id: str, hr_input: str, hr_id: str = "hr_default")
         "candidate_id": candidate_id,
         "hr_id": hr_id,
         "last_hr_input": hr_input,
+        "intent": "hr_active",  # CLI operator drives the HR side
         "current_stage": "resume_screening",
         "conversation": [
             {"role": "candidate", "content": "您好，我对这个岗位感兴趣", "timestamp": "2026-06-01T09:00"},

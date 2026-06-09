@@ -177,14 +177,14 @@ function handle(ev){
       let idx=NODES.indexOf(ev.node);if(idx>=0)markDone(ev.node,idx);
       currentRun.push(ev);addEvent(ev);$ts.textContent=`${NL[ev.node]||ev.node} · ${ev.duration_ms}ms`;break;
     case"tool_call_done":addToolCard(ev);break;
-    case"run_done":removeLoading();let le=currentRun[currentRun.length-1];addChat("ag",le?.state?.pending_response||"完成");addSummary(ev);$ts.textContent=`✅ ${ev.total_steps}步 · ${ev.duration_ms}ms`;isRunning=false;$sb.disabled=false;$d.className="conn-dot on";break;
+    case"run_done":removeLoading();let le=currentRun[currentRun.length-1];addChat("hr",le?.state?.pending_response||"完成");addSummary(ev);$ts.textContent=`✅ ${ev.total_steps}步 · ${ev.duration_ms}ms`;isRunning=false;$sb.disabled=false;$d.className="conn-dot on";break;
     case"error":removeLoading();addError({error:ev.message,node:"?"});isRunning=false;$sb.disabled=false;break;
     case"run_error":removeLoading();addError(ev);$ts.textContent="❌";isRunning=false;$sb.disabled=false;break;
   }
 }
 
 function addChat(r,t){let d=document.createElement("div");d.className=`chat-msg ${r==="hr"?"hr":"ag"}`;d.innerHTML=`<div class="chat-bub">${esc(t)}</div>`;document.getElementById("chatBody").appendChild(d);let cb=document.getElementById("chatBody");cb.scrollTop=cb.scrollHeight}
-function addLoading(){let d=document.createElement("div");d.className="chat-msg ag";d.id="lb";d.innerHTML=`<div class="chat-bub" style="border-style:dashed">⏳ Agent 思考中...</div>`;document.getElementById("chatBody").appendChild(d)}
+function addLoading(){let d=document.createElement("div");d.className="chat-msg hr";d.id="lb";d.innerHTML=`<div class="chat-bub" style="border-style:dashed">⏳ Agent 思考中...</div>`;document.getElementById("chatBody").appendChild(d)}
 function removeLoading(){let e=document.getElementById("lb");if(e)e.remove()}
 
 function addEvent(ev){

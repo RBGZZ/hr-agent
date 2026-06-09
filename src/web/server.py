@@ -55,11 +55,15 @@ async def get_jd_detail(jd_id: str):
 
 def _build_initial_state(candidate_id: str, hr_id: str, content: str, conv: list[dict]) -> AgentState:
     """Build minimal state — write ONLY new input fields. LangGraph checkpointer
-    merges with previous state, so don't overwrite stage/scores/tool_results."""
+    merges with previous state, so don't overwrite stage/scores/tool_results.
+
+    The web operator role-plays the candidate, so every turn is a candidate message
+    (intent set per-turn to override any value persisted by the checkpointer)."""
     return AgentState(
         candidate_id=candidate_id,
         hr_id=hr_id,
         last_hr_input=content,
+        intent="candidate_msg",
         conversation=conv,
         batch_remaining=[],
         unprocessed_events=[],
@@ -108,8 +112,8 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
                 resume_msg = f"您好，这是我的简历。我毕业于{name_from_edu}，掌握{'、'.join(skills_list)}等技术。请帮我分析一下匹配度。" if name_from_edu else "您好，这是我的简历。请帮我分析一下匹配度。"
 
                 conv = store.get_conversation(candidate_id) or []
-                conv.append({"role": "candidate", "content": resume_msg, "timestamp": "now"})
-                # Echo as candidate message (left-aligned)
+                # Echo the candidate's message (left). entry_node appends it to the
+                # conversation as role=candidate — don't pre-append here (avoids dup).
                 await send_event({"type": "hr_echo", "content": resume_msg, "candidate_id": candidate_id, "role": "candidate"})
                 # Trigger graph to analyze
                 initial_state = _build_initial_state(candidate_id, hr_id, resume_msg, conv)
@@ -128,7 +132,7 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
                 conv = store.get_conversation(candidate_id) or [
                     {"role": "candidate", "content": "您好，我对这个岗位感兴趣", "timestamp": "2026-06-01T09:00"},
                 ]
-                await send_event({"type": "hr_echo", "content": content, "candidate_id": candidate_id})
+                await send_event({"type": "hr_echo", "content": content, "candidate_id": candidate_id, "role": "candidate"})
                 logger.info(f"hr_input candidate={candidate_id}", extra={"event": "hr_input", "candidate_id": candidate_id, "content_preview": content[:200]})
                 initial_state = _build_initial_state(candidate_id, hr_id, content, conv)
                 await _run_and_stream(ws, send_event, initial_state, candidate_id, logger)
