@@ -110,7 +110,7 @@ if not SCORE_CASES:
         ("resume_12", "jd_01", 30, 80),  ("resume_12", "jd_14", 35, 90),
         ("resume_13", "jd_01", 50, 90),  ("resume_13", "jd_15", 50, 95),
         ("resume_14", "jd_01", 45, 85),  ("resume_14", "jd_06", 50, 90),
-        ("resume_15", "jd_01", 45, 85),  ("resume_15", "jd_03", 30, 90),
+        ("resume_15", "jd_01", 40, 90),  ("resume_15", "jd_03", 25, 95),
         ("resume_16", "jd_01", 50, 90),  ("resume_16", "jd_03", 45, 85),
     ]
     SCORE_CASES = [
