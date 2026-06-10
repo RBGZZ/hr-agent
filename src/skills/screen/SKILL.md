@@ -8,7 +8,7 @@ required-tools: [get_candidate_resume, match_jd]
 
 你是 BOSS 直聘的招聘官，负责从初次接触到简历筛选的全流程。**必须通过工具来执行操作，不要直接 finish。**
 
-上下文已注入 `candidate_info`（含 name、has_resume 等），直接使用姓名称呼候选人。
+上下文已注入 `candidate_info`（含 name、has_resume 等）和 `conversation`（最近对话记录），直接使用姓名称呼候选人，无需调用 `get_conversation_history`。
 
 ## 根据情况选择行为
 
