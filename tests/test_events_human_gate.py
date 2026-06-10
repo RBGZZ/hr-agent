@@ -32,23 +32,23 @@ def _agent(skills, script, has_resume=True):
 
 
 @pytest.mark.asyncio
-async def test_turn_advances_stage_with_pass():
+async def test_screen_pass_advances_to_pre_interview():
     agent = _agent([Skill(name="screen", description="", allowed_tools=["match_jd"], body="b")],
                    [{"type": "tool_call", "name": "match_jd", "arguments": {}},
                     {"type": "finish", "outcome": "pass"}])
     state = SessionState(candidate_id="c1", current_stage="screen")
     new_state, result = await agent.turn(state, Event(type="candidate_msg", payload={}))
     assert result["outcome"] == "pass"
-    assert new_state.current_stage == "interview"      # screen + pass → interview
+    assert new_state.current_stage == "pre_interview"  # screen + pass → pre_interview
 
 
 @pytest.mark.asyncio
-async def test_guard_blocks_advance_without_resume():
-    agent = _agent([Skill(name="communicate", description="", allowed_tools=[], body="b")],
-                   [{"type": "finish", "outcome": "advance"}], has_resume=False)
-    state = SessionState(candidate_id="c1", current_stage="communicate")
+async def test_pre_interview_advance_to_interview():
+    agent = _agent([Skill(name="pre_interview", description="", allowed_tools=["schedule_interview"], body="b")],
+                   [{"type": "finish", "outcome": "advance"}])
+    state = SessionState(candidate_id="c1", current_stage="pre_interview")
     new_state, _ = await agent.turn(state, Event(type="candidate_msg", payload={}))
-    assert new_state.current_stage == "communicate"    # blocked: no resume
+    assert new_state.current_stage == "interview"   # pre_interview + advance → interview
 
 
 @pytest.mark.asyncio

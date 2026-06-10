@@ -22,13 +22,13 @@ class FakeTools:
 @pytest.mark.asyncio
 async def test_full_pipeline_to_offer_human_gated(tmp_path):
     tools = FakeTools()
+    # screen(pass) → pre_interview(advance) → interview(pass) → decide(stay) → hr_decision
     script = [
-        {"type": "finish", "outcome": "advance"},                       # communicate -> screen
-        {"type": "tool_call", "name": "match_jd", "arguments": {}},      # screen
-        {"type": "finish", "outcome": "pass"},                          # screen -> interview
-        {"type": "finish", "outcome": "pass"},                          # interview (record) -> decide
+        {"type": "finish", "outcome": "pass"},                          # screen -> pre_interview
+        {"type": "finish", "outcome": "advance"},                       # pre_interview -> interview
+        {"type": "finish", "outcome": "pass"},                          # interview -> decide
         {"type": "finish", "outcome": "stay"},                          # decide: await human
-        {"type": "tool_call", "name": "send_offer", "arguments": {}},   # hr_decision: authorized
+        {"type": "tool_call", "name": "send_offer", "arguments": {}},   # hr_decision
         {"type": "finish", "outcome": "stay"},
     ]
     agent = Agent(skills=default_registry(), provider=ScriptedProvider(script),
@@ -47,9 +47,9 @@ async def test_full_pipeline_to_offer_human_gated(tmp_path):
 
     await step(Event("candidate_msg", {}))
     await step(Event("candidate_msg", {}))
-    await step(Event("interview_completed", {"transcript": [{"role": "user", "content": "ans"}]}))
+    await step(Event("candidate_msg", {}))
     s4 = await step(Event("candidate_msg", {}))
-    assert stages == ["screen", "interview", "decide", "decide"]
+    assert stages == ["pre_interview", "interview", "decide", "decide"]
     assert s4.pending == "hr_decision"
     assert "send_offer" not in tools.calls            # NOT sent before human decision
     await step(Event("hr_decision", {"decision": "offer"}))
@@ -58,7 +58,7 @@ async def test_full_pipeline_to_offer_human_gated(tmp_path):
 
 @pytest.mark.asyncio
 async def test_restart_recovers_stage(tmp_path):
-    agent = Agent(skills=default_registry(), provider=ScriptedProvider([{"type": "finish", "outcome": "advance"}]),
+    agent = Agent(skills=default_registry(), provider=ScriptedProvider([{"type": "finish", "outcome": "pass"}]),
                   tools=FakeTools(), has_resume_fn=lambda s: True)
     sm = SessionManager(root=tmp_path)
 
@@ -66,7 +66,6 @@ async def test_restart_recovers_stage(tmp_path):
         ns, _ = await agent.turn(state, event)
         return ns
 
-    await sm.run("resume_02", Event("candidate_msg", {}), handler)   # communicate -> screen, persisted
-    # fresh store over the same dir (simulates restart)
+    await sm.run("resume_02", Event("candidate_msg", {}), handler)   # screen -> pre_interview (pass), persisted
     recovered = SessionStore(root=tmp_path).load_state("resume_02")
-    assert recovered.current_stage == "screen"
+    assert recovered.current_stage == "pre_interview"
