@@ -33,7 +33,17 @@ class Agent:
         # Pre-fetch candidate info from store so the LLM knows the name / resume
         # status without needing to call get_candidate_state every turn.
         from tools.datastore import get_store
-        cinfo = get_store().get_candidate(state.candidate_id)
+        store = get_store()
+        cinfo = store.get_candidate(state.candidate_id)
+
+        # Inject recent conversation so the LLM maintains multi-turn context
+        recent = store.get_conversation(state.candidate_id, limit=20)
+        conv_text = ""
+        if recent:
+            conv_text = "\n".join(
+                f"{'候选人' if m.get('role') == 'candidate' else 'HR'}: {m.get('content', '')}"
+                for m in recent
+            )
 
         ctx = {
             "stage": state.current_stage,
@@ -41,6 +51,7 @@ class Agent:
             "scores": state.scores,
             "resume_summary": state.resume.get("summary", ""),
             "candidate_info": cinfo,
+            "conversation": conv_text,
             "refs": self.skills.shared_references(),
         }
         result = await run_skill(skill, ctx, self.provider, self.tools, allowed_tools=turn_tools, required_tools=skill.required_tools)
