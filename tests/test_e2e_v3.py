@@ -31,7 +31,11 @@ async def test_full_pipeline_to_offer_human_gated(tmp_path):
         {"type": "tool_call", "name": "send_offer", "arguments": {}},   # hr_decision
         {"type": "finish", "outcome": "stay"},
     ]
-    agent = Agent(skills=default_registry(), provider=ScriptedProvider(script),
+    reg = default_registry()
+    # ScriptedProvider bypasses required-tools — clear them for e2e
+    for s in ("screen", "pre_interview", "interview"):
+        reg.get(s).required_tools = {}
+    agent = Agent(skills=reg, provider=ScriptedProvider(script),
                   tools=tools, has_resume_fn=lambda s: True)
     sm = SessionManager(root=tmp_path)
     stages = []
@@ -58,7 +62,10 @@ async def test_full_pipeline_to_offer_human_gated(tmp_path):
 
 @pytest.mark.asyncio
 async def test_restart_recovers_stage(tmp_path):
-    agent = Agent(skills=default_registry(), provider=ScriptedProvider([{"type": "finish", "outcome": "pass"}]),
+    reg2 = default_registry()
+    for s in ("screen", "pre_interview", "interview"):
+        reg2.get(s).required_tools = {}
+    agent = Agent(skills=reg2, provider=ScriptedProvider([{"type": "finish", "outcome": "pass"}]),
                   tools=FakeTools(), has_resume_fn=lambda s: True)
     sm = SessionManager(root=tmp_path)
 
