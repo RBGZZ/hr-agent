@@ -120,6 +120,30 @@ async def _run_single(cid: str, event: Event):
             if jd:
                 new_state.profile["jd"] = jd
 
+        # L2: Cache resume structured data in profile on first get_candidate_resume call
+        if not new_state.profile.get("resume"):
+            tcs = result.get("tool_calls", [])
+            called_resume = any(
+                (t.get("name") if isinstance(t, dict) else t) == "get_candidate_resume"
+                for t in tcs
+            )
+            if called_resume:
+                resume = get_store().get_resume(state.candidate_id)
+                parsed = resume.get("parsed", {})
+                new_state.profile["resume"] = {
+                    "skills": [s.get("name", "") for s in parsed.get("skills", [])],
+                    "experience": [
+                        {"company": e.get("company", ""), "title": e.get("title", ""),
+                         "description": e.get("description", "")}
+                        for e in parsed.get("experience", [])
+                    ],
+                    "education": [
+                        {"school": e.get("school", ""), "degree": e.get("degree", ""),
+                         "major": e.get("major", "")}
+                        for e in parsed.get("education", [])
+                    ],
+                }
+
         # Sync scores from CandidateStore → SessionState for persistence
         scores = get_store().get_scores(state.candidate_id)
         if scores:
