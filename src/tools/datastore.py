@@ -51,6 +51,22 @@ class CandidateStore:
         self._scores: dict[str, dict] = {}
         self._reports: dict[tuple[str, str], str] = {}
 
+    def get_target_jd(self, cid: str) -> dict:
+        """Return the target JD for a candidate from their resume's target_jd field."""
+        c = self._candidates.get(cid)
+        if not c:
+            return {}
+        jd_id = c.get("target_jd", "")
+        if not jd_id:
+            return {}
+        jd = self._jds.get(jd_id, {})
+        return {
+            "id": jd_id,
+            "title": jd.get("title", ""),
+            "department": jd.get("department", ""),
+            "salary_range": jd.get("salary_range", {}),
+        }
+
     def get_candidate(self, cid: str) -> dict:
         c = self._candidates.get(cid, {})
         return {

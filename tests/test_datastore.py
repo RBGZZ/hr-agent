@@ -36,3 +36,17 @@ def test_store_list_jds():
     lst = store.list_jds()
     assert len(lst) >= 16
     assert "salary_range" in lst[0]
+
+
+def test_store_get_target_jd():
+    store = CandidateStore()
+    jd = store.get_target_jd("resume_01")
+    assert jd is not None
+    assert "id" in jd
+    assert "title" in jd
+
+
+def test_store_get_target_jd_unknown_candidate():
+    store = CandidateStore()
+    jd = store.get_target_jd("nonexistent")
+    assert jd == {}
