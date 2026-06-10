@@ -33,6 +33,36 @@ def test_memory_append_and_read(tmp_path):
     assert store.read_memory("c1", since=1)[0]["role"] == "hr"
 
 
+def test_state_has_conversation_and_profile_defaults():
+    state = SessionState(candidate_id="c1")
+    assert state.conversation == []
+    assert state.profile == {}
+
+
+def test_load_state_loads_memory_into_conversation(tmp_path):
+    store = SessionStore(root=tmp_path)
+    store.append_memory("c1", {"role": "candidate", "content": "你好", "stage": "screen"})
+    store.append_memory("c1", {"role": "hr", "content": "请发简历", "stage": "screen"})
+    state = store.load_state("c1")
+    assert len(state.conversation) == 2
+    assert state.conversation[0]["role"] == "candidate"
+    assert state.conversation[1]["content"] == "请发简历"
+
+
+def test_load_and_save_profile(tmp_path):
+    store = SessionStore(root=tmp_path)
+    profile = {"name": "张三", "resume_summary": "3年Python经验"}
+    store.save_profile("c1", profile)
+    loaded = store.load_profile("c1")
+    assert loaded["name"] == "张三"
+    assert loaded["resume_summary"] == "3年Python经验"
+
+
+def test_load_profile_returns_empty_for_new_candidate(tmp_path):
+    store = SessionStore(root=tmp_path)
+    assert store.load_profile("c1") == {}
+
+
 def test_memory_tolerates_torn_tail(tmp_path):
     store = SessionStore(root=tmp_path)
     store.append_memory("c1", {"role": "candidate", "content": "ok"})

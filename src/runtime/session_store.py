@@ -19,6 +19,8 @@ class SessionState:
     records: dict = field(default_factory=dict)          # interview_id -> record
     resume: dict = field(default_factory=dict)           # {ref, summary}
     pending: str = ""                                    # "" | interview_result | hr_decision
+    conversation: list = field(default_factory=list)     # L3: memory.jsonl loaded at startup
+    profile: dict = field(default_factory=dict)          # L2: profile.json (name, resume_summary)
     compaction: dict = field(default_factory=lambda: {"summary": "", "offset": 0})
     updated_at: str = ""
 
@@ -35,9 +37,29 @@ class SessionStore:
     def load_state(self, cid: str) -> SessionState:
         p = self._dir(cid) / "state.json"
         if not p.exists():
-            return SessionState(candidate_id=cid)
+            state = SessionState(candidate_id=cid)
+        else:
+            with open(p, "r", encoding="utf-8") as f:
+                state = SessionState(**json.load(f))
+        # L3: Load conversation from memory.jsonl at startup
+        state.conversation = self.read_memory(cid)
+        # L2: Load candidate profile
+        state.profile = self.load_profile(cid)
+        return state
+
+    def load_profile(self, cid: str) -> dict:
+        p = self._dir(cid) / "profile.json"
+        if not p.exists():
+            return {}
         with open(p, "r", encoding="utf-8") as f:
-            return SessionState(**json.load(f))
+            return json.load(f)
+
+    def save_profile(self, cid: str, profile: dict) -> None:
+        d = self._dir(cid)
+        tmp = d / "profile.json.tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(profile, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, d / "profile.json")
 
     def save_state(self, state: SessionState) -> None:
         d = self._dir(state.candidate_id)
