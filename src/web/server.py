@@ -86,6 +86,32 @@ async def _run_single(cid: str, event: Event):
     _captured = {}
 
     async def handler(state, _event):
+        # L2: Pre-load profile before turn — resume data available in ctx from first message
+        store = get_store()
+        if not state.profile.get("name"):
+            state.profile["name"] = store.get_candidate(state.candidate_id).get("name", "")
+        if not state.profile.get("jd"):
+            jd = store.get_target_jd(state.candidate_id)
+            if jd:
+                state.profile["jd"] = jd
+        if not state.profile.get("resume"):
+            r = store.get_resume(state.candidate_id)
+            parsed = r.get("parsed", {})
+            if parsed.get("skills") or parsed.get("experience"):
+                state.profile["resume"] = {
+                    "skills": [s.get("name", "") for s in parsed.get("skills", [])],
+                    "experience": [
+                        {"company": e.get("company", ""), "title": e.get("title", ""),
+                         "description": e.get("description", "")}
+                        for e in parsed.get("experience", [])
+                    ],
+                    "education": [
+                        {"school": e.get("school", ""), "degree": e.get("degree", ""),
+                         "major": e.get("major", "")}
+                        for e in parsed.get("education", [])
+                    ],
+                }
+
         new_state, result = await _get_agent().turn(state, _event)
         ts = datetime.now(timezone.utc).isoformat()
         stage = new_state.current_stage
@@ -111,41 +137,8 @@ async def _run_single(cid: str, event: Event):
                     new_state.conversation.append(entry)
                     mem_store.append_memory(state.candidate_id, entry)
 
-        # L2: Sync profile from CandidateStore on first turn
-        if not new_state.profile.get("name"):
-            cinfo = get_store().get_candidate(state.candidate_id)
-            new_state.profile["name"] = cinfo.get("name", "")
-        if not new_state.profile.get("jd"):
-            jd = get_store().get_target_jd(state.candidate_id)
-            if jd:
-                new_state.profile["jd"] = jd
-
-        # L2: Cache resume structured data in profile on first get_candidate_resume call
-        if not new_state.profile.get("resume"):
-            tcs = result.get("tool_calls", [])
-            called_resume = any(
-                (t.get("name") if isinstance(t, dict) else t) == "get_candidate_resume"
-                for t in tcs
-            )
-            if called_resume:
-                resume = get_store().get_resume(state.candidate_id)
-                parsed = resume.get("parsed", {})
-                new_state.profile["resume"] = {
-                    "skills": [s.get("name", "") for s in parsed.get("skills", [])],
-                    "experience": [
-                        {"company": e.get("company", ""), "title": e.get("title", ""),
-                         "description": e.get("description", "")}
-                        for e in parsed.get("experience", [])
-                    ],
-                    "education": [
-                        {"school": e.get("school", ""), "degree": e.get("degree", ""),
-                         "major": e.get("major", "")}
-                        for e in parsed.get("education", [])
-                    ],
-                }
-
         # Sync scores from CandidateStore → SessionState for persistence
-        scores = get_store().get_scores(state.candidate_id)
+        scores = store.get_scores(state.candidate_id)
         if scores:
             new_state.scores.update(scores)
 
@@ -330,13 +323,10 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
             msg_type = raw.get("type", "")
 
             if msg_type == "send_resume":
-                # Build a rich resume message so the LLM sees content directly
-                store = get_store()
-                r = store.get_resume(candidate_id)
-                rt = r.get("resume_text", "")
-                jd = store.get_target_jd(candidate_id)
-                jd_title = jd.get("title", "相关岗位") if jd else "相关岗位"
-                resume_msg = f"您好，我投递的是{jd_title}。以下是我的简历：{rt}。请帮我评估匹配度。"
+                # Send a generic "I'm sending my resume" message WITHOUT resume
+                # details — this forces the Agent to call get_candidate_resume
+                # to actually fetch the resume from the store.
+                resume_msg = "您好，这是我的简历，请查收。"
 
                 # Echo candidate message to chat
                 await send_event({"type": "hr_echo", "content": resume_msg, "candidate_id": candidate_id, "role": "candidate"})
