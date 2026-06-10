@@ -330,10 +330,13 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
             msg_type = raw.get("type", "")
 
             if msg_type == "send_resume":
-                # Send a generic "I'm sending my resume" message WITHOUT resume
-                # details — this forces the Agent to call get_candidate_resume
-                # to actually fetch the resume from the store.
-                resume_msg = "您好，这是我的简历，请查收。"
+                # Build a rich resume message so the LLM sees content directly
+                store = get_store()
+                r = store.get_resume(candidate_id)
+                rt = r.get("resume_text", "")
+                jd = store.get_target_jd(candidate_id)
+                jd_title = jd.get("title", "相关岗位") if jd else "相关岗位"
+                resume_msg = f"您好，我投递的是{jd_title}。以下是我的简历：{rt}。请帮我评估匹配度。"
 
                 # Echo candidate message to chat
                 await send_event({"type": "hr_echo", "content": resume_msg, "candidate_id": candidate_id, "role": "candidate"})
