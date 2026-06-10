@@ -44,20 +44,11 @@ class Agent:
             conv_lines.append(f"[{stage_tag}] {role}: {m.get('content', '')}")
         conv_text = "\n".join(conv_lines)
 
-        # Build resume summary from cached profile data
-        resume_cached = state.profile.get("resume", {})
-        resume_text = ""
-        if resume_cached:
-            skills = "、".join(resume_cached.get("skills", [])[:8])
-            exp = "；".join(f'{e.get("company","")}{e.get("title","")}' for e in resume_cached.get("experience", [])[:3])
-            edu = "；".join(f'{e.get("school","")}{e.get("degree","")}{e.get("major","")}' for e in resume_cached.get("education", [])[:2])
-            resume_text = f"技能：{skills}。经历：{exp}。教育：{edu}"
-
         ctx = {
             "stage": state.current_stage,
             "event": {"type": event.type, "payload": event.payload or {}},
             "scores": state.scores,
-            "resume_summary": resume_text,
+            "resume": state.profile.get("resume", {}),
             "candidate_info": {
                 "name": state.profile.get("name", ""),
                 "current_stage": state.current_stage,
