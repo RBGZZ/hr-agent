@@ -22,9 +22,11 @@ async def match_jd(resume_id: str, jd_id: str) -> ToolResult:
     }, summary=f"match_score=78 resume={resume_id} jd={jd_id}")
 
 
-@tool(name="save_score", description="保存评分", tags=["resume", "write"])
+@tool(name="save_score", description="保存候选人评分到数据存储", tags=["resume", "write"])
 async def save_score(candidate_id: str, stage: str, score_data: dict) -> ToolResult:
-    return ToolResult.ok({
-        "score_id": f"sc_{uuid.uuid4().hex[:6]}",
-        "saved_at": datetime.now(timezone.utc).isoformat(),
-    }, summary="score saved")
+    store = get_store()
+    store.save_score(candidate_id, stage, score_data)
+    score = score_data.get("score", 0)
+    return ToolResult.ok(
+        {"candidate_id": candidate_id, "stage": stage, "score": score},
+        summary=f"score={score} saved for {stage}")

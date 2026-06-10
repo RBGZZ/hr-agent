@@ -1,19 +1,23 @@
-"""FastAPI WebSocket 服务 — 驱动 Web 对话页面."""
+"""FastAPI WebSocket + REST 服务 — v3 单 Agent 技能运行时."""
 import asyncio
 import json
 import traceback
+from datetime import datetime, timezone
 from pathlib import Path
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
 from fastapi.responses import FileResponse
 
-from graph.graph import stream_graph, ALL_NODES
-from graph.interview_graph import stream_interview_graph
-from graph.state import AgentState
-from config.loader import load_settings
-from config.logging_setup import setup_logging, get_logger
+from runtime.agent import Agent, Event
+from runtime.session_store import SessionState
+from runtime.session_manager import SessionManager
+from skills.loader import default_registry
+from graph.provider import get_llm_provider
+from tools import get_tool_registry
 from tools.datastore import get_store
 from tools.interview_source import generate_mock_interview
+from config.loader import load_settings
+from config.logging_setup import setup_logging, get_logger
 
 STATIC_DIR = Path(__file__).parent / "static"
 
@@ -22,15 +26,118 @@ setup_logging(_settings)
 
 logger = get_logger("web")
 
-app = FastAPI(title="BOSS直聘 Agent Web Chat")
+app = FastAPI(title="BOSS直聘 Agent Web Chat — v3")
+
+# ── Module-level singletons (lazy-init in first request for testability) ──
+
+_provider = None
+_registry = None
+_tools = None
+_sessions = None
+_agent = None
+
+
+def _get_provider():
+    global _provider
+    if _provider is None:
+        _provider = get_llm_provider()
+    return _provider
+
+
+def _get_skills():
+    global _registry
+    if _registry is None:
+        _registry = default_registry()
+    return _registry
+
+
+def _get_tools():
+    global _tools
+    if _tools is None:
+        _tools = get_tool_registry()
+    return _tools
+
+
+def _get_sessions():
+    global _sessions
+    if _sessions is None:
+        _sessions = SessionManager()
+    return _sessions
+
+
+def _get_agent():
+    global _agent
+    if _agent is None:
+        _agent = Agent(
+            skills=_get_skills(),
+            provider=_get_provider(),
+            tools=_get_tools(),
+            has_resume_fn=lambda s: get_store().has_resume(s.candidate_id),
+        )
+    return _agent
+
+
+# ── Shared turn runner ──
+
+
+async def _run_single(cid: str, event: Event):
+    """Run a single Agent.turn. Returns (state, result)."""
+    sessions = _get_sessions()
+    _captured = {}
+
+    async def handler(state, _event):
+        new_state, result = await _get_agent().turn(state, _event)
+
+        store = get_store()
+        if _event.type == "candidate_msg":
+            text = (_event.payload or {}).get("text", "")
+            if text:
+                store.send_message(state.candidate_id, text, role="candidate")
+            reply = result.get("reply", "")
+            if reply and "send_message" not in result.get("tool_calls", []):
+                store.send_message(state.candidate_id, reply, role="hr")
+
+        # Sync scores from CandidateStore → SessionState for persistence
+        scores = store.get_scores(state.candidate_id)
+        if scores:
+            new_state.scores.update(scores)
+
+        _captured["data"] = result
+        return new_state
+
+    state = await sessions.run(cid, event, handler)
+    return state, _captured.get("data", {})
+
+
+async def _run_turn(cid: str, event: Event, max_chain: int = 4):
+    """Run Agent.turn through SessionManager, auto-chaining when stage advances.
+    Merges tool_calls from all turns so the trace panel shows every step."""
+    state = result = None
+    all_tool_calls = []
+    for _ in range(max_chain):
+        state, result = await _run_single(cid, event)
+        all_tool_calls.extend(result.get("tool_calls", []))
+        prior = result.get("prior_stage", "")
+        if state.current_stage == prior or state.current_stage == "decide":
+            break
+    if result:
+        result["tool_calls"] = all_tool_calls
+    return state, result
+
+
+# ── Pages ──
 
 
 @app.get("/")
 async def root():
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(
+        STATIC_DIR / "index.html",
+        headers={"Cache-Control": "no-cache, no-store, must-revalidate"},
+    )
 
 
-# ── Test Bank REST API ──
+# ── Test Bank REST API (unchanged from v2) ──
+
 
 @app.get("/api/candidates")
 async def list_candidates():
@@ -55,7 +162,8 @@ async def get_jd_detail(jd_id: str):
     return get_store().get_jd(jd_id)
 
 
-# ── Interview scoring agent doors ──
+# ── Dev: mock interview record generator (kept from v2) ──
+
 
 @app.post("/api/candidates/{cid}/mock-interview")
 async def mock_interview(cid: str, body: dict | None = None):
@@ -64,57 +172,94 @@ async def mock_interview(cid: str, body: dict | None = None):
     return {"interview_id": rec.interview_id, "record": rec.to_dict()}
 
 
-@app.post("/api/interviews/{interview_id}/score")
-async def score_interview(interview_id: str, body: dict | None = None):
-    cid = (body or {}).get("candidate_id", "")
+# ── v3 Session API ──
+
+
+@app.get("/api/candidates/{cid}/conversation")
+async def get_conversation(cid: str):
+    """Return the candidate's chat conversation history."""
     store = get_store()
-    rec = store.get_interview_record(cid, interview_id)
-    if rec is None:
-        return {"error": "record_not_found"}
-    init = {"candidate_id": cid, "interview_record": rec.to_dict(), "scores": {}}
-    config = {"configurable": {"thread_id": f"score_{cid}_{interview_id}"}}
-    events = []
-    async for ev in stream_interview_graph(init, config):
-        events.append(ev)
-    final = events[-2]["state"] if len(events) >= 2 else {}
-    return {"verdict": final.get("verdict"), "report": final.get("report"),
-            "scores": final.get("scores", {}), "events": events}
+    msgs = store.get_conversation(cid, limit=100)
+    return {"candidate_id": cid, "messages": msgs}
 
 
-@app.get("/api/candidates/{cid}/pipeline")
-async def candidate_pipeline(cid: str):
-    store = get_store()
-    return {"candidate_id": cid, "stage": store.get_stage(cid),
-            "scores": store.get_scores(cid)}
+@app.get("/api/candidates/{cid}/session")
+async def get_session(cid: str):
+    """Return the v3 session view: stage, pending, scores, memory."""
+    store = _get_sessions()._store
+    state = store.load_state(cid)
+    memory = store.read_memory(cid, since=state.compaction.get("offset", 0))
+
+    return {
+        "candidate_id": cid,
+        "current_stage": state.current_stage,
+        "pending": state.pending,
+        "scores": state.scores,
+        "records": {k: v for k, v in state.records.items()},
+        "resume_summary": state.resume.get("summary", ""),
+        "memory": memory[-20:],         # last 20 entries for the session view
+        "updated_at": state.updated_at,
+    }
 
 
-def _build_initial_state(candidate_id: str, hr_id: str, content: str, conv: list[dict]) -> AgentState:
-    """Build minimal state — write ONLY new input fields. LangGraph checkpointer
-    merges with previous state, so don't overwrite stage/scores/tool_results.
-
-    The web operator role-plays the candidate, so every turn is a candidate message
-    (intent set per-turn to override any value persisted by the checkpointer)."""
-    return AgentState(
-        candidate_id=candidate_id,
-        hr_id=hr_id,
-        last_hr_input=content,
-        intent="candidate_msg",
-        conversation=conv,
-        batch_remaining=[],
-        unprocessed_events=[],
-    )
+# ── v3 Event Doors ──
 
 
-async def _run_and_stream(ws, send_event, initial_state, candidate_id, logger):
-    graph_config = {"configurable": {"thread_id": f"candidate_{candidate_id}"}}
-    try:
-        last_node = "?"
-        async for event in stream_graph(initial_state, graph_config):
-            last_node = event.get("node", last_node)
-            await send_event(event)
-    except Exception as exc:
-        logger.error(f"run_error candidate={candidate_id} node={last_node}: {exc}", extra={"event": "run_error"}, exc_info=True)
-        await send_event({"type": "run_error", "node": last_node, "error": str(exc), "traceback": traceback.format_exc()})
+@app.post("/api/candidates/{cid}/interview-complete")
+async def interview_complete(cid: str, body: dict | None = None):
+    """Submit a completed interview record; triggers the interview skill's scoring branch."""
+    # H2: Validate candidate is in interview stage
+    state = _get_sessions()._store.load_state(cid)
+    if state.current_stage != "interview":
+        raise HTTPException(status_code=400, detail="Candidate not in interview stage")
+
+    record = (body or {}).get("record", {})
+    if not record:
+        # Auto-generate for dev convenience
+        gen = await generate_mock_interview(cid, "tech")
+        record = gen.to_dict()
+
+    event = Event(type="interview_completed", payload={"record": record})
+    state, result = await _run_turn(cid, event)
+
+    return {
+        "current_stage": state.current_stage,
+        "pending": state.pending,
+        "skill": result.get("skill", ""),
+        "outcome": result.get("outcome", ""),
+        "reply": result.get("reply", ""),
+        "tool_calls": result.get("tool_calls", []),
+        "scores": state.scores,
+    }
+
+
+@app.post("/api/candidates/{cid}/decision")
+async def hr_decision(cid: str, body: dict | None = None):
+    """HR submits offer/reject decision — the ONLY path that grants send tools."""
+    decision = (body or {}).get("decision", "stay")
+    if decision not in ("offer", "reject"):
+        raise HTTPException(status_code=400, detail="decision must be 'offer' or 'reject'")
+
+    # H2: Validate pending state before accepting decision
+    state = _get_sessions()._store.load_state(cid)
+    if state.pending != "hr_decision":
+        raise HTTPException(status_code=400, detail="No pending decision for this candidate")
+
+    event = Event(type="hr_decision", payload={"decision": decision})
+    state, result = await _run_turn(cid, event)
+
+    return {
+        "current_stage": state.current_stage,
+        "pending": state.pending,
+        "skill": result.get("skill", ""),
+        "outcome": result.get("outcome", ""),
+        "reply": result.get("reply", ""),
+        "tool_calls": result.get("tool_calls", []),
+        "audience": result.get("audience", "candidate"),
+    }
+
+
+# ── WebSocket: real-time chat ──
 
 
 @app.websocket("/ws/chat/{candidate_id}")
@@ -139,38 +284,62 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
             msg_type = raw.get("type", "")
 
             if msg_type == "send_resume":
-                store = get_store()
-                resume = store.get_resume(candidate_id)
-                parsed = resume.get("parsed", {})
-                name_from_edu = parsed["education"][0].get("school", "") if parsed.get("education") else ""
-                skills_list = [s["name"] for s in parsed.get("skills", [])[:5]]
-                resume_msg = f"您好，这是我的简历。我毕业于{name_from_edu}，掌握{'、'.join(skills_list)}等技术。请帮我分析一下匹配度。" if name_from_edu else "您好，这是我的简历。请帮我分析一下匹配度。"
+                # Send a generic "I'm sending my resume" message WITHOUT resume
+                # details — this forces the Agent to call get_candidate_resume
+                # to actually fetch the resume from the store.
+                resume_msg = "您好，这是我的简历，请查收。"
 
-                conv = store.get_conversation(candidate_id) or []
-                # Echo the candidate's message (left). entry_node appends it to the
-                # conversation as role=candidate — don't pre-append here (avoids dup).
+                # Echo candidate message to chat
                 await send_event({"type": "hr_echo", "content": resume_msg, "candidate_id": candidate_id, "role": "candidate"})
-                # Trigger graph to analyze
-                initial_state = _build_initial_state(candidate_id, hr_id, resume_msg, conv)
-                await _run_and_stream(ws, send_event, initial_state, candidate_id, logger)
+                await send_event({"type": "turn_start", "stage": _get_sessions()._store.load_state(candidate_id).current_stage, "event_type": "candidate_msg"})
+
+                event = Event(type="candidate_msg", payload={"text": resume_msg})
+                try:
+                    state, result = await _run_turn(candidate_id, event)
+                    await send_event({
+                        "type": "turn_done",
+                        "reply": result.get("reply", ""),
+                        "stage": state.current_stage,
+                        "prior_stage": result.get("prior_stage", ""),
+                        "skill": result.get("skill", ""),
+                        "outcome": result.get("outcome", ""),
+                        "tool_calls": result.get("tool_calls", []),
+                        "pending": state.pending,
+                        "scores": state.scores,
+                    })
+                except Exception as exc:
+                    logger.error(f"turn_error candidate={candidate_id}: {exc}", exc_info=True)
+                    await send_event({"type": "turn_error", "error": str(exc), "traceback": traceback.format_exc()})
 
             elif msg_type == "hr_input":
                 content = raw.get("content", "")
                 if not content.strip():
-                    await send_event({
-                        "type": "error",
-                        "message": "输入不能为空",
-                    })
+                    await send_event({"type": "error", "message": "输入不能为空"})
                     continue
 
-                store = get_store()
-                conv = store.get_conversation(candidate_id) or [
-                    {"role": "candidate", "content": "您好，我对这个岗位感兴趣", "timestamp": "2026-06-01T09:00"},
-                ]
-                await send_event({"type": "hr_echo", "content": content, "candidate_id": candidate_id, "role": "candidate"})
                 logger.info(f"hr_input candidate={candidate_id}", extra={"event": "hr_input", "candidate_id": candidate_id, "content_preview": content[:200]})
-                initial_state = _build_initial_state(candidate_id, hr_id, content, conv)
-                await _run_and_stream(ws, send_event, initial_state, candidate_id, logger)
+
+                # Echo candidate message
+                await send_event({"type": "hr_echo", "content": content, "candidate_id": candidate_id, "role": "candidate"})
+                await send_event({"type": "turn_start", "stage": _get_sessions()._store.load_state(candidate_id).current_stage, "event_type": "candidate_msg"})
+
+                event = Event(type="candidate_msg", payload={"text": content})
+                try:
+                    state, result = await _run_turn(candidate_id, event)
+                    await send_event({
+                        "type": "turn_done",
+                        "reply": result.get("reply", ""),
+                        "stage": state.current_stage,
+                        "prior_stage": result.get("prior_stage", ""),
+                        "skill": result.get("skill", ""),
+                        "outcome": result.get("outcome", ""),
+                        "tool_calls": result.get("tool_calls", []),
+                        "pending": state.pending,
+                        "scores": state.scores,
+                    })
+                except Exception as exc:
+                    logger.error(f"turn_error candidate={candidate_id}: {exc}", exc_info=True)
+                    await send_event({"type": "turn_error", "error": str(exc), "traceback": traceback.format_exc()})
 
             elif msg_type == "ping":
                 await send_event({"type": "pong"})
@@ -189,7 +358,8 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
 
 
 def main():
-    import sys, os
+    import sys
+    import os
     import uvicorn
 
     src_dir = str(Path(__file__).parent.parent)
