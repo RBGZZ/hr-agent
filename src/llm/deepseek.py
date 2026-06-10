@@ -173,7 +173,8 @@ class DeepSeekProvider(ILLMProvider):
             args = json.loads(tc.function.arguments or "{}")
             if tc.function.name == "finish":
                 return {"type": "finish", "outcome": args.get("outcome", "stay"),
-                        "reply": args.get("reply", ""), "audience": args.get("audience", "candidate")}
+                        "reply": args.get("reply", ""), "audience": args.get("audience", "candidate"),
+                        "tool_call_id": getattr(tc, "id", "")}
             return {"type": "tool_call", "name": tc.function.name, "arguments": args,
                     "tool_call_id": getattr(tc, "id", "")}
         # No tool call → treat plain content as a candidate-facing reply, stay in stage.

@@ -65,9 +65,24 @@ async def run_skill(skill, ctx, provider, registry, max_iters: int = 10, allowed
                         need = min_count - counts.get(tool_name, 0)
                         missing.append(f"{tool_name}（还需 {need} 次）")
                 if missing:
+                    # OpenAI requires: assistant(tool_calls) → tool(result) paired.
+                    # Inject the finish assistant message first, then the error response.
+                    tc_id = action.get("tool_call_id", "")
+                    messages.append({
+                        "role": "assistant",
+                        "content": None,
+                        "tool_calls": [{
+                            "id": tc_id,
+                            "type": "function",
+                            "function": {
+                                "name": "finish",
+                                "arguments": json.dumps({"outcome": outcome, "reply": action.get("reply", ""), "audience": action.get("audience", "candidate")}, ensure_ascii=False),
+                            },
+                        }],
+                    })
                     messages.append({
                         "role": "tool",
-                        "tool_call_id": "",
+                        "tool_call_id": tc_id,
                         "content": f"错误：必须先调用以下工具才能 finish({outcome})：{'、'.join(missing)}。请继续调用未完成的工具。",
                     })
                     continue
