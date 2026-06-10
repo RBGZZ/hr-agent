@@ -16,8 +16,6 @@ pytestmark = [
     ),
 ]
 
-from graph.state import SceneType, IntentType
-
 import yaml
 from pathlib import Path
 
@@ -48,50 +46,7 @@ _RESUMES = _load_resumes()
 _JDS = _load_jds()
 
 
-# 1. Scene Routing (14 cases)
-
-class TestSceneRoutingLive:
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize("case", _load_cases("route_scene_cases.yaml"),
-                             ids=lambda c: c["id"])
-    async def test_route_scene(self, case, deepseek_provider,
-                               save_snapshots, update_snapshots):
-        result = await deepseek_provider.route_scene(
-            case["input"]["stage"],
-            case["input"]["conversation"],
-        )
-        assert "scene_type" in result
-        assert result["scene_type"] in SceneType._value2member_map_
-        assert 0 <= result["confidence"] <= 1
-        assert result["intent"] in IntentType._value2member_map_
-        assert len(result.get("reason", "")) > 0
-
-        v = case.get("validate", {})
-        if exp := v.get("expected_scene"):
-            assert result["scene_type"] == exp
-        if mn := v.get("min_confidence"):
-            assert result["confidence"] >= mn
-        if mx := v.get("max_confidence"):
-            assert result["confidence"] <= mx
-        if exp_i := v.get("expected_intent"):
-            assert result["intent"] == exp_i
-
-        # Snapshot
-        from conftest import save_snapshot, load_snapshot, compare_snapshots
-        tid = case["id"]
-        if save_snapshots:
-            save_snapshot("route_scene", tid, result, model="deepseek-chat")
-        elif update_snapshots:
-            save_snapshot("route_scene", tid, result, model="deepseek-chat")
-        else:
-            snap = load_snapshot("route_scene", tid)
-            if snap:
-                diffs = compare_snapshots(snap["output"], result)
-                if diffs:
-                    pytest.xfail(f"Snapshot changed for {tid}: {diffs}")
-
-
-# 2. Candidate Scoring (auto-generated from cross-matrix)
+# 1. Candidate Scoring (auto-generated from cross-matrix)
 
 SCORE_CASES = _load_cases("score_candidate_cases.yaml")
 if not SCORE_CASES:
@@ -162,7 +117,7 @@ class TestScoringLive:
                     pytest.xfail(f"Snapshot changed for {tid}: {diffs}")
 
 
-# 3. JD Matching
+# 2. JD Matching
 
 MATCH_CASES = _load_cases("match_jd_cases.yaml")
 if not MATCH_CASES:
@@ -210,7 +165,7 @@ class TestMatchJDLive:
             save_snapshot("match_jd", tid, result, model="deepseek-chat")
 
 
-# 4. Response Generation (with Judge)
+# 3. Response Generation (with Judge)
 
 RESPONSE_CASES = _load_cases("generate_response_cases.yaml")
 if not RESPONSE_CASES:
@@ -294,7 +249,7 @@ class TestResponseLive:
                           judge_verdict={"verdict": verdict.verdict, "score": verdict.score})
 
 
-# 5. Conversation Summary
+# 4. Conversation Summary
 
 SUMMARY_CASES = _load_cases("summarize_cases.yaml")
 if not SUMMARY_CASES:

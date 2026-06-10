@@ -1,1 +1,0 @@
-"""Interview scoring graph nodes."""

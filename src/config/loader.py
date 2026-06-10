@@ -57,18 +57,3 @@ def load_settings() -> dict:
     return _resolve_env_recursive(raw)
 
 
-def load_route_matrix() -> dict:
-    with open(CONFIG_DIR / "route_matrix.yaml", "r", encoding="utf-8") as f:
-        return yaml.safe_load(f)
-
-
-def load_response_templates() -> dict:
-    with open(CONFIG_DIR / "response_templates.yaml", "r", encoding="utf-8") as f:
-        return yaml.safe_load(f)
-
-
-def get_scene_workflow(scene: str) -> str:
-    """查询场景→工作流映射."""
-    matrix = load_route_matrix()
-    mapping = matrix.get("scene_to_workflow", {})
-    return mapping.get(scene, "message_workflow")

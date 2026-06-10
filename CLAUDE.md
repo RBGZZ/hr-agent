@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-BOSS 直聘招聘人事 Agent（`boss-recruitment-agent`）—— 模拟 BOSS 直聘 HR 招聘官的 AI Agent，基于 **LangGraph + MCP + LLM(DeepSeek)**。Python ≥3.11，`src/` 布局，领域语言为中文。当前对接均为 Mock（无真实 BOSS API）。
+BOSS 直聘招聘人事 Agent（`boss-recruitment-agent`）—— 模拟 BOSS 直聘 HR 招聘官的 AI Agent，基于 **v3 单 Agent 技能运行时（Python + LLM Tool-Use）**。Python ≥3.11，`src/` 布局，领域语言为中文。当前对接均为 Mock（无真实 BOSS API）。
 
 ## 常用命令
 
@@ -13,60 +13,67 @@ python -m web.server                    # 从 src/ 运行；WEB_RELOAD=true 开�
 python src/cli.py -c resume_01 -i "帮我看看这位候选人的简历匹配度"
 
 # 测试
-python -m pytest -m "not slow and not requires_api_key"   # 99 个快速测试（默认 mock，无需 API key）
+python -m pytest -m "not slow and not requires_api_key"   # 101 个快速测试（默认 mock，无需 API key）
 python -m pytest -m slow                                   # Live API 测试（需 DEEPSEEK_API_KEY / QWEN_API_KEY）
-python -m pytest tests/test_e2e.py -q                      # 端到端图流程
 ```
 
 > 运行入口需让 `src/` 在 `sys.path` 上（`conftest.py`、`web/server.py:main()` 已自动处理；手动跑脚本时用 `cd src`）。
 
 ## 架构
 
-**两个独立编译的图**，同进程、各自入口、各自 `MemorySaver`；**`CandidateStore` 是 stage/scores/InterviewRecord/report 的唯一真相源**（接口化，未来可换 DB），entry 以 store 为准读 stage、各节点写回 store。
+**单 Agent 技能运行时**（`src/runtime/` + `src/skills/`），事件驱动、阶段→技能→工具→outcome；`SessionManager` 串行化 per-candidate，`SessionStore`（`sessions/<cid>/state.json`）持久化 session state。**`CandidateStore`** 保留作为简历/JD/对话历史的 Mock 数据源。
 
-**① 对话交流 Agent**（`graph/graph.py` → `graph_app`，实时·消息/WebSocket 驱动）：
 ```
-entry → scene_router → {message | resume_screen→resume_score | interview_invite} → response → end
+candidate_msg / interview_completed / hr_decision
+       │
+       ▼
+┌─────────────────────────────────────────────┐
+│  SessionManager.run(cid, event, handler)     │
+│    ├─ SessionStore.load_state(cid)           │
+│    ├─ Agent.turn(state, event)               │
+│    │    ├─ SkillRegistry.for_stage(stage)    │
+│    │    ├─ run_skill(skill, ctx, provider)   │
+│    │    │    └─ provider.tool_use() loop     │
+│    │    └─ advance_stage + guard             │
+│    └─ SessionStore.save_state(new_state)     │
+└─────────────────────────────────────────────┘
 ```
-- **entry**：拉候选人信息、检简历、按 persona 记录消息角色、无简历主动索要；**stage 一律以 store 为准**。
-- **scene_router**：LLM 识别 10 种场景 → workflow 映射（`config/route_matrix.yaml`）。
-- **workflow**：`message` / `resume_screen`(→`resume_score`，≥60 写回 store→tech_interview) / `interview_invite`。
-- **response**：LLM 生成候选人可见回复；终局阶段（offer_pending/eliminated）改为面向 HR 呈现建议，**offer/拒信由人工发送，绝不自动发**。
 
-**② 面试评分 Agent**（`graph/interview_graph.py` → `interview_app`，异步·REST 触发）：
-```
-ingest_record → interview_score → report
-```
-- 纯消费 `InterviewRecord`（type/transcript/feedback），复用 `provider.score_candidate` 出 score+verdict(阈值60)+report，经 `pipeline/rules.py:next_stage` 写回 store（**拉模式**：只写 store，不主动通知对话图）。
-- 触发 `POST /api/interviews/{id}/score`；dev 面试来源 `tools/interview_source.py`（生产换真人反馈，记录契约不变）。另有 `POST /api/candidates/{cid}/mock-interview` 造记录、`GET /api/candidates/{cid}/pipeline` 读 stage/分。
+**4 宏阶段**：`communicate → screen → interview → decide`（+ `eliminated` 作 decide 产出）。outcome ∈ {stay, advance, pass, fail}。定义见 `pipeline/stage_machine.py`。
+
+**4 技能**（`src/skills/<stage>/SKILL.md`，YAML frontmatter + Markdown 正文）：
+- `communicate`：打招呼、答疑、索要简历（allowed-tools: send_message, get_candidate_resume）
+- `screen`：简历→JD 匹配评分，产出 pass/fail（allowed-tools: get_candidate_resume, match_jd）
+- `interview`：约面/物流 + 面试评分（allowed-tools: schedule_interview, get_interview_feedback）
+- `decide`：向 HR 呈现终局建议（allowed-tools: [] —— **默认无发送工具**）
+
+**人工闸**：`send_offer` / `send_rejection` 仅在 `hr_decision` 事件那一轮由 `Agent.turn()` 临时授予 decide 技能；其余任何时候都不存在。`POST /api/candidates/{cid}/decision` 是唯一触发路径。
+
+**事件门**（`src/web/server.py`）：
+- `WebSocket /ws/chat/{cid}`：候选人聊天（`candidate_msg` 事件）
+- `POST /api/candidates/{cid}/interview-complete`：提交面试记录，触发评分
+- `POST /api/candidates/{cid}/decision`：HR 决策（传 `offer` 或 `reject`）
+- `GET /api/candidates/{cid}/session`：session 视图（stage, pending, scores, memory）
 
 ### 双 persona（重要）
-图同时服务两类操作者，靠 `state["intent"]` 区分，**每轮由调用方显式设置**：
-- **Web 控制台** = 操作者扮演**候选人** → `intent="candidate_msg"`（`web/server.py:_build_initial_state`）。entry 以 `role=candidate` 记录；`message_workflow` 不再把候选人的话当 HR 外发，HR 回复由 `response` 生成。UI 约定：候选人气泡靠左，HR Agent 气泡靠右。
-- **CLI** = 操作者扮演 **HR** → `intent="hr_active"`（`cli.py`）。entry 以 `role=hr` 记录；`message_workflow` 调 `send_message` 外发。
-
-`scene_router` 只在调用方未提供 intent 时才用 LLM 猜测的 intent（`state.get("intent") or result["intent"]`）。
-
-### 阶段（Stage，共 8 个）
-`new_greeting → communicating → resume_received → resume_screening → tech_interview → hr_interview → offer_pending`，外加 `eliminated`。定义见 `graph/state.py`。
-（注：archive 中 proposal 写的"10 阶段"是笔误；v2 相对 v1 是增 4 删 4、净 8。）
+- **Web 控制台** = 操作者扮演**候选人** → WebSocket 发 `hr_input`，Agent 回复显示为 HR 气泡（靠右）。候选人气泡靠左。
+- **CLI** = 操作者扮演 **HR** → `cli.py` 发 `candidate_msg` 事件，Agent 按当前 stage 技能处理并打印 reply/stage/skill/outcome。
 
 ## 工具系统
-- `src/tools/`：`@tool` 装饰器自动注册到全局 **ToolRegistry**，共 **17 个工具**（candidates 5 / communication 3 / resume 3 / interview 3 / pipeline 3）。返回标准化 `ToolResult`，异步。
+- `src/tools/`：`@tool` 装饰器自动注册到全局 **ToolRegistry**，共 **19 个工具**（candidates 5 / communication 5 / resume 3 / interview 3 / pipeline 3）。返回标准化 `ToolResult`，异步。
+- `src/tools/schemas.py`：**`TOOL_SCHEMA_MAP`** — 所有工具的 OpenAI function-calling schema，供 DeepSeek `tool_use` 桥接和 MCP Server 共用。新增工具后需在此手动补 schema。
 - **CandidateStore** (`tools/datastore.py`)：Mock 数据源，加载 `tests/test_data/fixtures/` 的 **16 简历 + 16 JD** 题库；`send_message` 还会模拟候选人自动回复。
-- `src/mcp_server/server.py`：MCP Server，工具**自动从 ToolRegistry 生成**（不手写工具列表）。
+- `src/mcp_server/server.py`：MCP Server，工具列表从 `TOOL_SCHEMA_MAP` 生成。
 
 ## LLM 层 (`src/llm/`)
-- 抽象 `ILLMProvider` + 工厂；实现：`MockLLMProvider`（固定假数据，无规则）、`DeepSeekProvider`（OpenAI 兼容 SDK）。
+- 抽象 `ILLMProvider` + 工厂 + **`tool_use()`**（驱动 v3 agent loop）；实现：`MockLLMProvider`（固定 `finish(stay)`，无工具调用）、`DeepSeekProvider`（OpenAI function-calling 桥接 + `TOOL_SCHEMA_MAP`）。
 - 经 `graph/provider.get_llm_provider()` 单例获取，由 `settings.yaml` 的 `llm.provider` 决定。
-- **模拟面试是跨模型的**：DeepSeek 演面试官 ↔ **Qwen 演候选人**，≤8 轮，面试官输出 `DONE` 结束（`interview_sim_workflow.py`）。Qwen 同时是测试 Judge（`tests/judge/`）。
+- **模拟面试**：`tools/interview_source.py:generate_mock_interview` 生成 `InterviewRecord`（含 transcript），通过 `POST /api/candidates/{cid}/interview-complete` 提交触发 interview 技能评分分支。Mock 模式下不涉及跨模型调用。
 
 ## 配置与环境
-- `src/config/*.yaml`：`settings.yaml`（LLM/agent/logging）、`route_matrix.yaml`（场景→workflow）、`response_templates.yaml`（各场景回复模板）。YAML 支持 `${ENV:default}` 占位符。
+- `src/config/settings.yaml`：LLM/agent/logging 配置。YAML 支持 `${ENV:default}` 占位符。
 - `.env`：`LLM_PROVIDER=mock|deepseek`、`DEEPSEEK_API_KEY`、`QWEN_API_KEY`/`QWEN_BASE_URL`、`SKIP_INTERVIEW_SIM=true`（开发跳过昂贵的双 LLM 面试）、`LOG_LEVEL`。
 
 ## 规约 / 注意事项
 - **改完跑** `pytest -m "not slow and not requires_api_key"`（默认 mock，确定性，10s 内）。涉及 LLM 行为再跑 `-m slow`。
-- 新增工具：加 `@tool` 装饰器即自动注册，无需改 registry；MCP 端的 `TOOL_SCHEMA_MAP` 仍需手动补 schema。
-- 流程开发用 OpenSpec：`openspec/changes/`，完成后归档至 `openspec/changes/archive/`。当前架构源自已归档的 `agent-architecture-v2`。
-- **遗留代码**：`src/mcp_server/tools/*` 是 v1 的同步 Mock 工具（返回 raw dict、硬编码 `c001/张三`、旧阶段名），**已被 `src/tools/` + ToolRegistry 取代**，仅被 `tests/test_mcp_tools.py` / `tests/test_mcp_candidates.py` 引用，App 不再使用。可考虑整体删除。
+- 新增工具：加 `@tool` 装饰器即自动注册，然后在 `src/tools/schemas.py:TOOL_SCHEMA_MAP` 手动补 OpenAI function-calling schema。

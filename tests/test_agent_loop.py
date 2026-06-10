@@ -25,6 +25,7 @@ async def test_loop_runs_allowed_tool_then_finishes():
     result = await run_skill(skill, ctx={}, provider=provider, registry=reg)
     assert reg.calls == ["match_jd"]
     assert result["outcome"] == "pass" and result["reply"] == "ok"
+    assert [t["name"] for t in result["tool_calls"]] == ["match_jd"]
 
 
 @pytest.mark.asyncio
@@ -38,3 +39,4 @@ async def test_loop_rejects_disallowed_tool():
     result = await run_skill(skill, ctx={}, provider=provider, registry=reg)
     assert reg.calls == []                 # disallowed tool NOT executed
     assert result["outcome"] == "stay"
+    assert result["tool_calls"] == []      # nothing executed

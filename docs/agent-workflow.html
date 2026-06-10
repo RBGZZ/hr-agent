@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BOSS直聘招聘人事 Agent — 工作流程</title>
+<title>BOSS直聘招聘人事 Agent v3 — 工作流程</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -35,7 +35,7 @@
     -webkit-text-fill-color: transparent;
     margin-bottom: 8px;
   }
-  .subtitle { text-align: center; color: var(--muted); margin-bottom: 40px; }
+  .subtitle { text-align: center; color: var(--muted); margin-bottom: 40px; font-size: 0.9rem; }
 
   /* Flow Diagram */
   .flow {
@@ -57,15 +57,14 @@
     font-weight: 700;
     font-size: 0.85rem;
     min-width: 120px;
-    position: relative;
   }
   .node small { display: block; font-weight: 400; font-size: 0.7rem; opacity: 0.8; margin-top: 4px; }
-  .n-entry { background: #1e40af; border: 1px solid #3b82f6; }
-  .n-router { background: #7c3aed; border: 1px solid #a78bfa; }
+  .n-event { background: #1e40af; border: 1px solid #3b82f6; }
+  .n-skill { background: #7c3aed; border: 1px solid #a78bfa; }
   .n-tools { background: #0e7490; border: 1px solid #22d3ee; }
-  .n-score { background: #b45309; border: 1px solid var(--orange); }
-  .n-response { background: #15803d; border: 1px solid var(--green); }
-  .n-end { background: #4c1d95; border: 1px solid var(--purple); }
+  .n-finish { background: #15803d; border: 1px solid var(--green); }
+  .n-stage { background: #b45309; border: 1px solid var(--orange); }
+  .n-guard { background: #4c1d95; border: 1px solid var(--purple); }
   .decision {
     padding: 12px 16px;
     border-radius: 8px;
@@ -76,11 +75,7 @@
     font-weight: 600;
     text-align: center;
   }
-  .arrow {
-    color: var(--muted);
-    font-size: 1.4rem;
-    font-weight: 300;
-  }
+  .arrow { color: var(--muted); font-size: 1.4rem; font-weight: 300; }
 
   /* Section cards */
   .section {
@@ -105,6 +100,7 @@
   .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
   .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
 
   .card {
     background: #0f172a;
@@ -116,19 +112,19 @@
   .card p, .card li { font-size: 0.8rem; color: var(--muted); }
   .card ul { padding-left: 18px; }
 
-  /* Route Table */
+  /* Transition Table */
   .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
   th, td {
-    padding: 7px 10px;
+    padding: 8px 12px;
     text-align: center;
     border: 1px solid var(--border);
   }
   th { background: #1e293b; color: var(--accent); font-weight: 600; }
-  th:first-child { text-align: left; min-width: 115px; }
-  td:first-child { text-align: left; font-weight: 600; color: var(--text); font-size: 0.7rem; }
+  th:first-child, td:first-child { text-align: left; font-weight: 600; color: var(--text); }
   .hit { background: #064e3b; color: var(--green); font-weight: 600; }
-  .miss { color: #475569; }
+  .warn { background: #5c2d0a; color: var(--orange); font-weight: 600; }
+  .block { background: #450a0a; color: var(--red); font-weight: 600; }
 
   /* Tag */
   .tag {
@@ -143,10 +139,11 @@
   .tag-purple { background: #3b1f6e; color: var(--purple); }
   .tag-orange { background: #5c2d0a; color: var(--orange); }
   .tag-red { background: #450a0a; color: var(--red); }
+  .tag-cyan { background: #0e3d47; color: #22d3ee; }
 
   /* Responsive */
   @media (max-width: 768px) {
-    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; }
     .flow { flex-direction: column; }
     .arrow { transform: rotate(90deg); }
   }
@@ -155,285 +152,215 @@
 <body>
 <div class="container">
 
-<h1>BOSS直聘招聘人事 Agent</h1>
-<p class="subtitle">LangGraph + MCP + DeepSeek &middot; 场景感知 &middot; 精准工具调用 &middot; 智能回复 &middot; 实时流式追踪 &middot; Judge评测 &middot; 快照回归</p>
+<h1>BOSS直聘招聘人事 Agent v3</h1>
+<p class="subtitle">单 Agent 技能运行时 &middot; 事件驱动 &middot; LLM Tool-Use 循环 &middot; 人工闸 &middot; 会话持久化</p>
 
 <!-- ====== FLOW DIAGRAM ====== -->
 <div class="flow">
-  <div class="node n-entry">① EntryNode<small>会话初始化<br/>State字段填充</small></div>
+  <div class="node n-event">事件门<small>candidate_msg<br/>interview_completed<br/>hr_decision</small></div>
   <div class="arrow">→</div>
-  <div class="node n-router">② SceneRouterNode ⭐<small>LLM 场景识别<br/>stage × conversation<br/>｜关键词兜底</small></div>
+  <div class="node n-skill">技能选择<small>SkillRegistry<br/>for_stage(stage)</small></div>
   <div class="arrow">→</div>
-  <div class="node n-tools">③ ToolDispatcherNode<small>查询路由矩阵<br/>调用 MCP 工具<br/>｜阶段迁移检测</small></div>
+  <div class="node n-tools">Tool-Use 循环 ⭐<small>LLM function-calling<br/>最多 10 轮迭代<br/>allowlist 强制执行</small></div>
   <div class="arrow">→</div>
-  <div class="decision">需要 LLM 评分?<br/>screening+resume_screen<br/>interviewed+feedback</div>
-  <div style="display:flex;flex-direction:column;gap:8px;align-items:center;">
-    <span style="font-size:0.7rem;color:var(--green);">Yes ↓</span>
-    <div class="node n-score">④ ScoreNode<small>LLM 语义评分<br/>score_candidate()</small></div>
-    <span style="font-size:0.7rem;color:var(--muted);">No →</span>
-  </div>
+  <div class="node n-finish">finish 收尾<small>outcome: stay | advance<br/>| pass | fail<br/>+ reply + audience</small></div>
   <div class="arrow">→</div>
-  <div class="node n-response">⑤ ResponseNode<small>生成最终回复<br/>回复模板 + LLM</small></div>
-  <div class="arrow">→</div>
-  <div class="decision">需要继续?<br/>unprocessed_events<br/>batch_remaining</div>
-  <div style="display:flex;flex-direction:column;gap:8px;align-items:center;">
-    <span style="font-size:0.7rem;color:var(--yellow);">Yes → ② 多轮循环</span>
-    <span style="font-size:0.7rem;color:var(--muted);margin-top:6px;">No ↓</span>
-    <div class="node n-end">⑥ EndNode<small>时间戳 & 返回</small></div>
+  <div class="node n-stage">阶段推进<small>advance_stage()<br/>规则机 + guard 校验<br/>↓</small></div>
+  <div style="display:flex;flex-direction:column;gap:6px;align-items:center;">
+    <div class="decision" style="border-color:var(--green);color:var(--green);">guard 通过 → 下一阶段</div>
+    <div class="decision" style="border-color:var(--red);color:var(--red);">guard 阻止 → 留在当前</div>
   </div>
 </div>
 
-<!-- ====== NODE DETAILS ====== -->
+<!-- ====== 4 STAGES ====== -->
 <div class="section">
-  <h2><span class="icon">⚙️</span> 6 个运行时节点详解</h2>
+  <h2><span class="icon">🔄</span> 4 宏阶段 + 人工闸</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;">
+    <div style="padding:12px 20px;background:#1e3a5f;border:2px solid var(--accent);border-radius:12px;text-align:center;">
+      <div style="font-weight:700;font-size:1rem;">communicate</div>
+      <small style="color:var(--muted);">沟通破冰</small>
+      <div style="margin-top:6px;"><span class="tag tag-blue">send_message</span> <span class="tag tag-blue">get_candidate_resume</span></div>
+    </div>
+    <span style="color:var(--muted);font-size:1.2rem;">advance →</span>
+    <div style="padding:12px 20px;background:#3b1f6e;border:2px solid var(--purple);border-radius:12px;text-align:center;">
+      <div style="font-weight:700;font-size:1rem;">screen</div>
+      <small style="color:var(--muted);">简历筛选</small>
+      <div style="margin-top:6px;"><span class="tag tag-purple">get_candidate_resume</span> <span class="tag tag-purple">match_jd</span></div>
+    </div>
+    <span style="color:var(--muted);font-size:1.2rem;">pass →</span>
+    <div style="padding:12px 20px;background:#5c2d0a;border:2px solid var(--orange);border-radius:12px;text-align:center;">
+      <div style="font-weight:700;font-size:1rem;">interview</div>
+      <small style="color:var(--muted);">面试安排+评分</small>
+      <div style="margin-top:6px;"><span class="tag tag-orange">schedule_interview</span> <span class="tag tag-orange">get_interview_feedback</span></div>
+    </div>
+    <span style="color:var(--muted);font-size:1.2rem;">pass →</span>
+    <div style="padding:12px 20px;background:#450a0a;border:2px solid var(--red);border-radius:12px;text-align:center;">
+      <div style="font-weight:700;font-size:1rem;">decide</div>
+      <small style="color:var(--muted);">终局决策</small>
+      <div style="margin-top:6px;"><span class="tag tag-red">无默认工具</span></div>
+    </div>
+  </div>
+  <div style="text-align:center;margin-top:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+    <span style="padding:8px 16px;background:#064e3b;border:1px solid var(--green);border-radius:8px;color:var(--green);font-weight:600;font-size:0.8rem;">🔒 人工闸：send_offer / send_rejection 仅在 hr_decision 事件中临时授予</span>
+    <span style="padding:8px 16px;background:#5c2d0a;border:1px solid var(--orange);border-radius:8px;color:var(--orange);font-weight:600;font-size:0.8rem;">⚠ fail 直接跳到 decide</span>
+  </div>
+</div>
+
+<!-- ====== 4 SKILLS ====== -->
+<div class="section">
+  <h2><span class="icon">🎯</span> 4 个技能 (SKILL.md)</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3><span class="tag tag-blue">communicate</span> 沟通破冰</h3>
+      <p><strong>allowed-tools:</strong> send_message, get_candidate_resume</p>
+      <ul>
+        <li>友好专业回应候选人，用"你"称呼</li>
+        <li>回答 FAQ（薪资/福利/工时）引用共享参考文档</li>
+        <li>若简历不在系统 → 邀请发送，<code>finish(stay)</code></li>
+        <li>简历已在系统 → <code>finish(advance)</code> 推进到 screen</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="tag tag-purple">screen</span> 简历筛选</h3>
+      <p><strong>allowed-tools:</strong> get_candidate_resume, match_jd</p>
+      <ul>
+        <li>获取简历 + JD 匹配计算</li>
+        <li>综合匹配分 + 硬性要求（学历/技能/经验）判断</li>
+        <li>达标 → <code>finish(pass)</code>，不达标 → <code>finish(fail)</code></li>
+        <li>理由写入 reply，audience="hr"（不直接给候选人发拒信）</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="tag tag-orange">interview</span> 面试安排+评分</h3>
+      <p><strong>allowed-tools:</strong> schedule_interview, get_interview_feedback</p>
+      <ul>
+        <li><strong>candidate_msg:</strong> 约时间/问 logistics → <code>finish(stay)</code></li>
+        <li><strong>interview_completed:</strong> 依 transcript+feedback 评分</li>
+        <li>技术轮通过 → 安排 HR 轮；最终轮通过 → <code>finish(pass)</code></li>
+        <li>任一轮不通过 → <code>finish(fail)</code> 跳到 decide</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="tag tag-red">decide</span> 终局决策 · 人工闸</h3>
+      <p><strong>allowed-tools:</strong> [] （默认无发送工具）</p>
+      <ul>
+        <li>基于全程评分向 HR 呈现建议，<code>finish(stay)</code> + audience="hr"</li>
+        <li><strong>hr_decision 事件到达时</strong>：系统临时授予 send_offer / send_rejection</li>
+        <li>offer → <code>send_offer</code>；reject → <code>send_rejection</code></li>
+        <li>发送工具仅本轮存在，下轮自动收回</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SESSION & STATE ====== -->
+<div class="section">
+  <h2><span class="icon">📦</span> SessionState — 会话持久化</h2>
   <div class="grid-3">
     <div class="card">
-      <h3><span class="tag tag-blue">① EntryNode</span></h3>
-      <p><strong>触发：</strong>HR 输入 / 候选人新消息</p>
+      <h3>🔑 核心字段</h3>
       <ul>
-        <li>初始化所有缺失 State 字段默认值</li>
-        <li>将 <code>last_hr_input</code> 追加到 conversation</li>
-        <li>确保 <code>hr_id</code>、<code>current_stage</code> 有默认值</li>
-        <li>初始化 tool_results、scores、tool_call_log 为空</li>
-      </ul>
-      <p style="margin-top:8px"><strong>输出：</strong>完整初始化的 AgentState</p>
-    </div>
-    <div class="card">
-      <h3><span class="tag tag-purple">② SceneRouterNode</span></h3>
-      <p><strong>核心决策节点</strong></p>
-      <ul>
-        <li>输入：<code>current_stage</code> + 最近 20 条对话</li>
-        <li>生产模式：DeepSeek 语义识别 (route_scene)</li>
-        <li>Mock 模式：关键词规则兜底 (关键词匹配)</li>
-        <li>confidence &lt; 0.7 → 标记 <code>needs_hr_confirm=true</code></li>
-      </ul>
-      <p style="margin-top:8px"><strong>输出：</strong>scene_type, confidence, intent, reason</p>
-    </div>
-    <div class="card">
-      <h3><span class="tag tag-green">③ ToolDispatcherNode</span></h3>
-      <ul>
-        <li>查询 YAML 路由矩阵：(stage, scene) → tools[]</li>
-        <li>遍历工具列表，依次调用 MCP 工具 (Mock)</li>
-        <li>检测阶段迁移：如 schedule_interview 成功 → pending_interview</li>
-        <li>记录完整 tool_call_log</li>
-      </ul>
-      <p style="margin-top:8px"><strong>不匹配：</strong>吐 unsupported_scene 错误</p>
-    </div>
-    <div class="card">
-      <h3><span class="tag tag-orange">④ ScoreNode</span></h3>
-      <p><strong>条件触发 (Edge B)：</strong></p>
-      <ul>
-        <li>(screening, resume_screen) → JD匹配 + 综合评分</li>
-        <li>(resume_sent, resume_screen) → 简历初筛评分</li>
-        <li>(interviewed, interview_feedback) → 面试表现评分</li>
-        <li>输出结构化：score / reasons / highlights / concerns</li>
-      </ul>
-      <p style="margin-top:8px"><strong>不满足条件：</strong>直接透传 state</p>
-    </div>
-    <div class="card">
-      <h3><span class="tag tag-green">⑤ ResponseNode</span></h3>
-      <ul>
-        <li>收集上下文：tool_results + scores + scene + stage</li>
-        <li>加载 YAML 回复策略模板 (tone/guide/must_include)</li>
-        <li>LLM chat() 生成最终回复</li>
-        <li>needs_hr_confirm → 附加 "⚠️ 场景不确定" 警告</li>
+        <li><code>candidate_id</code> — 候选人标识</li>
+        <li><code>current_stage</code> — 当前阶段 (communicate|screen|interview|decide)</li>
+        <li><code>pending</code> — "" | "interview_result" | "hr_decision"</li>
+        <li><code>updated_at</code> — 最后更新时间</li>
       </ul>
     </div>
     <div class="card">
-      <h3><span class="tag tag-purple">⑥ EndNode</span></h3>
+      <h3>⭐ 评分 & 简历</h3>
       <ul>
-        <li>附加 UTC 时间戳到 action_summary</li>
-        <li>返回 pending_response 给调用方</li>
-        <li>MemorySaver checkpointer 自动持久化 state</li>
+        <li><code>scores</code> — 各阶段评分记录 dict</li>
+        <li><code>records</code> — interview_id → InterviewRecord</li>
+        <li><code>resume</code> — {ref, summary} 简历引用+摘要</li>
+        <li>摘要首次生成后缓存，避免重复 LLM 调用</li>
       </ul>
-      <p style="margin-top:8px"><strong>持久化：</strong>由 LangGraph checkpointer 管理</p>
+    </div>
+    <div class="card">
+      <h3>💾 持久化策略</h3>
+      <ul>
+        <li><strong>state.json：</strong>原子写入 (tmp + os.replace)</li>
+        <li><strong>memory.jsonl：</strong>追加写入，完整保留</li>
+        <li><strong>compaction：</strong>超 token 阈值时折叠旧记录为摘要</li>
+        <li>目录：<code>sessions/{cid}/</code></li>
+      </ul>
     </div>
   </div>
 </div>
 
 <!-- ====== ARCHITECTURE ====== -->
 <div class="section">
-  <h2><span class="icon">🏗️</span> 四层架构 + 两种接入方式</h2>
+  <h2><span class="icon">🏗️</span> 五层架构 + 两种接入方式</h2>
   <div class="grid-2" style="margin-bottom:20px;">
     <div class="card">
-      <h3>🖥️ CLI 命令行</h3>
-      <p><code>python -m src.cli -c c001 -i "HR输入"</code></p>
+      <h3>🖥️ CLI 命令行 (HR 视角)</h3>
+      <p><code>python src/cli.py -c resume_01 -i "HR输入"</code></p>
       <ul>
-        <li>单次 ainvoke 完整链路</li>
-        <li>打印 scene / scores / tools / response</li>
+        <li>Agent.turn → 打印 reply / stage / skill / outcome</li>
+        <li>操作者扮演 HR，Agent 按技能处理并回复</li>
         <li>开发调试入口</li>
       </ul>
     </div>
     <div class="card">
-      <h3>🌐 Web Chat UI</h3>
-      <p><code>python -m src.web.server</code> → localhost:8080</p>
+      <h3>🌐 Web Chat UI (候选人视角)</h3>
+      <p><code>python -m web.server</code> → localhost:8080</p>
       <ul>
         <li>FastAPI + WebSocket 双向通信</li>
-        <li>流式推送每个节点完成事件 (astream)</li>
-        <li>实时展示 detected_scene / scores / tool_call_log</li>
-        <li>节点耗时、关键字段可视化</li>
+        <li>操作者扮演候选人，Agent 回复为 HR 气泡</li>
+        <li>三栏布局：Chat | Trace | Test Bank</li>
+        <li>实时展示 stage / skill / outcome / scores / tool_calls</li>
       </ul>
     </div>
   </div>
-  <div class="grid-4">
+  <div class="grid-5">
     <div class="card">
       <h3>接入层</h3>
-      <p>CLI<br/>Web Chat UI ✅<br/>飞书/企微 Bot (预留)</p>
+      <p>CLI<br/>Web Chat UI ✅<br/>WebSocket<br/>REST API<br/>飞书/企微 (预留)</p>
     </div>
     <div class="card">
-      <h3>LangGraph 编排层</h3>
-      <p>StateGraph<br/>6 Nodes + 2 条件边<br/>MemorySaver 状态持久化<br/>astream 流式支持</p>
+      <h3>运行时层</h3>
+      <p>SessionManager (asyncio.Lock)<br/>Agent.turn()<br/>run_skill() loop<br/>SessionStore (文件)<br/>Memory compaction</p>
     </div>
     <div class="card">
-      <h3>MCP 工具层</h3>
-      <p>17 个工具 (5大功能域)<br/>当前全部 Mock 实现<br/>接口签名预留真实对接<br/>直接调用 + MCP Server 双模式</p>
+      <h3>技能层</h3>
+      <p>4 个 SKILL.md<br/>YAML frontmatter<br/>SkillRegistry<br/>共享引用 (faq.md)<br/>确定性阶段映射</p>
+    </div>
+    <div class="card">
+      <h3>工具层</h3>
+      <p>19 个工具 (5 模块)<br/>@tool 自动注册<br/>ToolRegistry<br/>CandidateStore (Mock)<br/>MCP Server 可选</p>
     </div>
     <div class="card">
       <h3>LLM Provider 层</h3>
-      <p>ILLMProvider 抽象接口<br/>DeepSeekProvider ✅<br/>MockLLMProvider ✅<br/>OpenAI / Claude (预留)<br/>工厂模式动态切换</p>
+      <p>ILLMProvider 接口<br/>DeepSeekProvider ✅<br/>MockLLMProvider ✅<br/>ScriptedProvider ✅<br/>工厂模式动态切换</p>
     </div>
   </div>
 </div>
 
-<!-- ====== STATE SCHEMA ====== -->
+<!-- ====== TOOLS ====== -->
 <div class="section">
-  <h2><span class="icon">📦</span> AgentState 数据结构 (TypedDict)</h2>
+  <h2><span class="icon">🔧</span> 工具清单 (19 个 · 5 模块 · 全部 Mock)</h2>
   <div class="grid-3">
     <div class="card">
-      <h3>🔑 会话身份</h3>
-      <ul>
-        <li><code>candidate_id</code> — 候选人唯一标识</li>
-        <li><code>hr_id</code> — HR 操作者标识</li>
-        <li><code>thread_id</code> — LangGraph 线程隔离</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>👤 候选人快照</h3>
-      <ul>
-        <li><code>candidate_name</code> — 姓名</li>
-        <li><code>current_stage</code> — 当前招聘阶段</li>
-        <li><code>stage_history</code> — 阶段变更历史</li>
-        <li><code>tags</code> — HR 打的标签</li>
-        <li><code>resume_summary</code> — 简历结构化摘要</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>💬 对话上下文</h3>
-      <ul>
-        <li><code>conversation</code> — 最近 N 条对话</li>
-        <li><code>last_hr_input</code> — HR 最新输入</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>🎯 场景识别结果</h3>
-      <ul>
-        <li><code>detected_scene</code> — 识别到的场景</li>
-        <li><code>scene_confidence</code> — 置信度 0~1</li>
-        <li><code>intent</code> — hr_active / candidate_msg / system_event</li>
-        <li><code>needs_hr_confirm</code> — 是否需 HR 确认</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>🛠️ 工具调用追踪</h3>
-      <ul>
-        <li><code>tool_results</code> — 所有工具返回结果</li>
-        <li><code>tool_call_log</code> — 调用历史 [{tool, result}]</li>
-        <li><code>pending_tools</code> — 待调用工具列表</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>⭐ 评分 & 输出</h3>
-      <ul>
-        <li><code>scores</code> — 各阶段评分记录</li>
-        <li><code>match_result</code> — JD 匹配结果</li>
-        <li><code>pending_response</code> — 最终回复文本</li>
-        <li><code>action_summary</code> — 操作摘要</li>
-        <li><code>error</code> — 错误信息 (Optional)</li>
-      </ul>
-    </div>
-  </div>
-</div>
-
-<!-- ====== FULL ROUTE MATRIX ====== -->
-<div class="section">
-  <h2><span class="icon">🗺️</span> 阶段 × 场景 路由矩阵 (8×10)</h2>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>阶段 ↓ / 场景 →</th>
-          <th>打招呼</th><th>聊薪资</th><th>要简历</th><th>筛简历</th><th>约面试</th><th>面试反馈</th><th>跟进</th><th>异议处理</th><th>信息咨询</th><th>闲聊</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td>new_greeting</td>
-          <td class="hit">msg</td><td class="hit">msg</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td><td class="hit">msg</td>
-        </tr>
-        <tr>
-          <td>communicating</td>
-          <td class="hit">msg</td><td class="hit">msg</td><td class="hit">msg</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td><td class="hit">msg</td><td class="hit">msg</td><td class="hit">msg</td>
-        </tr>
-        <tr>
-          <td>resume_sent</td>
-          <td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">scr</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td>
-        </tr>
-        <tr>
-          <td>screening</td>
-          <td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">scr</td><td class="hit">inv</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td>
-        </tr>
-        <tr>
-          <td>pending_interview</td>
-          <td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">inv</td><td class="miss">—</td><td class="hit">msg</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td>
-        </tr>
-        <tr>
-          <td>interviewed</td>
-          <td class="miss">—</td><td class="hit">msg</td><td class="miss">—</td><td class="hit">scr</td><td class="miss">—</td><td class="hit">fb</td><td class="hit">msg</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td>
-        </tr>
-        <tr>
-          <td>offer_pending</td>
-          <td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td><td class="miss">—</td><td class="miss">—</td><td class="hit">msg</td>
-        </tr>
-        <tr>
-          <td>eliminated</td>
-          <td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td><td class="miss">—</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-  <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:16px;font-size:0.78rem;">
-    <span><span class="tag tag-green">msg</span> = send_message / get_conversation_history</span>
-    <span><span class="tag tag-orange">scr</span> = get_candidate_resume + match_jd → ScoreNode</span>
-    <span><span class="tag tag-purple">inv</span> = schedule_interview (阶段迁移触发)</span>
-    <span><span class="tag tag-blue">fb</span> = get_interview_feedback → ScoreNode</span>
-    <span><span class="tag tag-red">—</span> = 不支持 / 无匹配工具</span>
-  </div>
-</div>
-
-<!-- ====== MCP TOOLS ====== -->
-<div class="section">
-  <h2><span class="icon">🔧</span> MCP 工具清单 (17 个 · 5 大功能域 · 全部 Mock)</h2>
-  <div class="grid-3">
-    <div class="card">
-      <h3>👤 候选人操作 (5)</h3>
+      <h3>👤 候选人 (5)</h3>
       <ul>
         <li><code>get_candidate_state</code></li>
+        <li><code>get_candidate_resume</code></li>
         <li><code>search_candidates</code></li>
         <li><code>update_candidate_stage</code></li>
         <li><code>add_candidate_tag</code></li>
-        <li><code>get_candidate_resume</code></li>
       </ul>
     </div>
     <div class="card">
-      <h3>💬 沟通操作 (3)</h3>
+      <h3>💬 沟通 (5)</h3>
       <ul>
-        <li><code>send_message</code></li>
+        <li><code>send_message</code> (+ 自动回复模拟)</li>
         <li><code>get_conversation_history</code></li>
         <li><code>send_greeting</code></li>
+        <li><code>send_offer</code> ⚡ 仅 hr_decision</li>
+        <li><code>send_rejection</code> ⚡ 仅 hr_decision</li>
       </ul>
     </div>
     <div class="card">
-      <h3>📄 简历操作 (3)</h3>
+      <h3>📄 简历 (3)</h3>
       <ul>
         <li><code>parse_resume</code></li>
         <li><code>match_jd</code></li>
@@ -441,7 +368,7 @@
       </ul>
     </div>
     <div class="card">
-      <h3>📅 面试操作 (3)</h3>
+      <h3>📅 面试 (3)</h3>
       <ul>
         <li><code>schedule_interview</code></li>
         <li><code>get_interview_feedback</code></li>
@@ -449,7 +376,7 @@
       </ul>
     </div>
     <div class="card">
-      <h3>📊 流程操作 (3)</h3>
+      <h3>📊 流程 (3)</h3>
       <ul>
         <li><code>get_pipeline_stats</code></li>
         <li><code>get_stage_history</code></li>
@@ -459,8 +386,71 @@
     <div class="card">
       <h3>🔌 调用模式</h3>
       <ul>
-        <li><strong>内部直接调用：</strong>ToolDispatcherNode 中直接调 handler</li>
-        <li><strong>MCP Server：</strong>create_mcp_server() 注册 17 个 MCP Tool 接口，支持外部 MCP Client 调用</li>
+        <li><strong>ToolRegistry.execute()</strong> — 内部调用</li>
+        <li><strong>MCP Server</strong> — 外部 MCP Client 调用</li>
+        <li><strong>schemas.py</strong> — 共享 OpenAI function schema</li>
+        <li><strong>FINISH_TOOL</strong> — 合成工具，始终附在列表末尾</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ====== TOOL-USE LOOP ====== -->
+<div class="section">
+  <h2><span class="icon">🔄</span> LLM Tool-Use 循环 — run_skill()</h2>
+  <div class="grid-2">
+    <div class="card">
+      <h3>循环逻辑</h3>
+      <ol style="padding-left:18px;font-size:0.8rem;color:var(--muted);line-height:2;">
+        <li>将 SKILL.md body 作为 system prompt</li>
+        <li>将 ctx (stage/event/scores/resume/refs) 作为 user message</li>
+        <li>调用 <code>provider.tool_use(messages, allowed_tools)</code></li>
+        <li>若返回 <code>tool_call</code> → 执行工具，结果回传 LLM，继续循环</li>
+        <li>若返回 <code>finish</code> → 退出循环，返回结构化结果</li>
+        <li>最多 10 轮迭代，超限自动 finish(stay)</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>约束</h3>
+      <ul>
+        <li><strong>allowlist 强制执行：</strong>不在 allowed_tools 中的调用被拒绝</li>
+        <li><strong>LLM 完全自主：</strong>技能内部无硬编码分支，模型自行决定调用顺序</li>
+        <li><strong>阶段转换结构化：</strong>只有 finish 的 outcome 决定推进，工具调用不直接改变阶段</li>
+        <li><strong>DeepSeek 桥接：</strong>OpenAI function-calling → tool_use() action</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ====== EVENT DOORS ====== -->
+<div class="section">
+  <h2><span class="icon">🚪</span> 事件门</h2>
+  <div class="grid-3">
+    <div class="card">
+      <h3><span class="tag tag-blue">candidate_msg</span></h3>
+      <p><strong>触发：</strong>WebSocket hr_input / CLI</p>
+      <ul>
+        <li>按当前 stage 技能处理</li>
+        <li>LLM tool-use 循环 → reply 返回</li>
+        <li>阶段可推进 (advance/pass/fail)</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="tag tag-orange">interview_completed</span></h3>
+      <p><strong>触发：</strong>POST /api/candidates/{cid}/interview-complete</p>
+      <ul>
+        <li>携带 InterviewRecord (transcript + feedback)</li>
+        <li>interview 技能评分分支</li>
+        <li>产出 pass / fail 推送到 decide</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3><span class="tag tag-red">hr_decision</span></h3>
+      <p><strong>触发：</strong>POST /api/candidates/{cid}/decision</p>
+      <ul>
+        <li>唯一授予 send_offer / send_rejection 的路径</li>
+        <li>decide 技能获得临时发送权限</li>
+        <li>发送后 pending 清空，阶段维持 decide</li>
       </ul>
     </div>
   </div>
@@ -477,14 +467,15 @@
         <li><code>async score_candidate(resume, jd, stage, conv) → dict</code></li>
         <li><code>async match_jd(resume, jd) → dict</code></li>
         <li><code>async summarize_conversation(messages) → dict</code></li>
+        <li><code>async tool_use(messages, tools) → dict</code> ⭐ v3 核心</li>
       </ul>
     </div>
     <div class="card">
-      <h3><span class="tag tag-green">DeepSeekProvider 扩展方法</span></h3>
+      <h3>tool_use() 返回值</h3>
       <ul>
-        <li><code>async route_scene(stage, conv) → dict</code><br/><small>场景识别 — SceneRouterNode 专用</small></li>
-        <li><code>async generate_response(scene, name, stage, tools, scores, tpl) → str</code><br/><small>回复生成 — ResponseNode 专用</small></li>
-        <li>所有结构化返回自动 <code>_extract_json()</code> 解析</li>
+        <li><code>{"type": "tool_call", "name": ..., "arguments": {...}}</code></li>
+        <li><code>{"type": "finish", "outcome": "stay|advance|pass|fail", "reply": ..., "audience": "candidate|hr"}</code></li>
+        <li>无 tool_call 时纯文本 → finish(stay)</li>
       </ul>
     </div>
   </div>
@@ -495,145 +486,68 @@
     </div>
     <div class="card">
       <h3>🧪 mock</h3>
-      <p>固定返回值<br/>score=82, match_score=78<br/>用于测试和开发<br/>无需 API Key</p>
+      <p>固定返回值，无工具调用<br/>finish(stay) 直接返回<br/>用于测试和开发<br/>无需 API Key</p>
     </div>
     <div class="card">
-      <h3>🔄 动态切换</h3>
-      <p>.env: <code>LLM_PROVIDER=mock|deepseek</code><br/>settings.yaml: ${LLM_PROVIDER:mock}<br/>LLMProviderFactory.create()<br/>单例 get_llm_provider()</p>
+      <h3>📜 scripted</h3>
+      <p>预编程动作序列<br/>确定性测试 seam<br/>按序弹出 tool_call / finish</p>
     </div>
   </div>
 </div>
 
-<!-- ====== JUDGE ENGINE ====== -->
+<!-- ====== STAGE TRANSITIONS ====== -->
 <div class="section">
-  <h2><span class="icon">⚖️</span> LLM Judge 评测引擎 — 跨模型交叉验证</h2>
-  <div class="grid-2">
-    <div class="card">
-      <h3><span class="tag tag-purple">IJudge 抽象接口</span></h3>
-      <ul>
-        <li><code>async evaluate_response(text, scene, stage, name, rubric) → JudgeVerdict</code></li>
-        <li><code>async evaluate_scene_route(result, stage, conv, [expected]) → JudgeVerdict</code></li>
-        <li><code>async evaluate_score(result, resume, jd, stage, [range]) → JudgeVerdict</code></li>
-      </ul>
-      <p style="margin-top:8px"><small>所有方法返回结构化 JudgeVerdict (verdict + score + 4维度 + issues + suggestions)</small></p>
-    </div>
-    <div class="card">
-      <h3><span class="tag tag-orange">QwenJudge (默认)</span></h3>
-      <ul>
-        <li>模型: qwen-plus (DashScope)</li>
-        <li>4维度评估: 结构正确性 / 语义合理性 / 模板符合度 / 专业度</li>
-        <li>评分阈值: ≥40 分通过</li>
-        <li>比自评更客观 — 交叉模型验证</li>
-      </ul>
-    </div>
+  <h2><span class="icon">🗺️</span> 阶段转换规则</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>当前阶段</th>
+          <th>stay</th>
+          <th>advance</th>
+          <th>pass</th>
+          <th>fail</th>
+          <th>guard 条件</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>communicate</td>
+          <td class="hit">communicate</td>
+          <td class="hit">screen</td>
+          <td class="hit">screen</td>
+          <td class="hit">decide</td>
+          <td>advance 需简历已在 store 中</td>
+        </tr>
+        <tr>
+          <td>screen</td>
+          <td class="hit">screen</td>
+          <td class="hit">interview</td>
+          <td class="hit">interview</td>
+          <td class="hit">decide</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>interview</td>
+          <td class="hit">interview</td>
+          <td class="hit">decide</td>
+          <td class="hit">decide</td>
+          <td class="hit">decide</td>
+          <td>—</td>
+        </tr>
+        <tr>
+          <td>decide</td>
+          <td class="hit">decide</td>
+          <td class="warn">decide</td>
+          <td class="warn">decide</td>
+          <td class="warn">decide</td>
+          <td>终点阶段，不可逆</td>
+        </tr>
+      </tbody>
+    </table>
   </div>
-  <div class="grid-2" style="margin-top:16px;">
-    <div class="card">
-      <h3><span class="tag tag-blue">DeepSeekJudge (可选)</span></h3>
-      <p>DeepSeek 作裁判，可切换<br/>阈值: ≥50 分 (自评偏宽松)<br/>设置 <code>JUDGE_PROVIDER=deepseek</code> 切换</p>
-    </div>
-    <div class="card">
-      <h3>🔄 Judge Provider 工厂</h3>
-      <p>同 LLM Provider 模式<br/>judge_config.yaml 声明配置<br/>judge_provider fixture 自动选择<br/>一环境变量切换: <code>JUDGE_PROVIDER=qwen|deepseek</code></p>
-    </div>
-  </div>
-</div>
-
-<!-- ====== LIVE TEST BANK ====== -->
-<div class="section">
-  <h2><span class="icon">🧪</span> 真机测试题库 — 69 道 DeepSeek API 验证</h2>
-  <div class="grid-3">
-    <div class="card">
-      <h3>📦 数据资产</h3>
-      <ul>
-        <li><strong>16 份候选人画像</strong> (8类30+字段)</li>
-        <li>基础信息 / 教育 / 工作经历 / 技能 / 资格证书 / 语言 / 项目 / 薪资</li>
-        <li><strong>16 份 JD</strong> (含需求+薪资+面试流程)</li>
-        <li><strong>32 对交叉评分矩阵</strong> (高/中/低/不匹配)</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>🎯 5 大测试类</h3>
-      <ul>
-        <li><strong>TestSceneRoutingLive</strong> — 14题 (10场景+歧义)</li>
-        <li><strong>TestScoringLive</strong> — 32题 (交叉矩阵)</li>
-        <li><strong>TestMatchJDLive</strong> — 12题 (全匹配区间)</li>
-        <li><strong>TestResponseLive</strong> — 8题 (含Judge评估)</li>
-        <li><strong>TestSummaryLive</strong> — 3题 (对话摘要)</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>⚡ 运行方式</h3>
-      <ul>
-        <li><code>pytest -m "not slow"</code> → CI 86道核心</li>
-        <li><code>pytest -m "slow" tests/test_deepseek_live.py</code> → 69道真机</li>
-        <li><code>--save-snapshots</code> → 首次生成基线</li>
-        <li><code>--update-snapshots</code> → 模型升级后更新</li>
-      </ul>
-    </div>
-  </div>
-</div>
-
-<!-- ====== SNAPSHOT SYSTEM ====== -->
-<div class="section">
-  <h2><span class="icon">📸</span> 快照回归检测</h2>
-  <div class="grid-2">
-    <div class="card">
-      <h3>快照工作流</h3>
-      <ul>
-        <li><code>pytest -m "slow" --save-snapshots</code> → 首次生成 JSON 快照</li>
-        <li>后续运行自动对比: 字段一致 → PASS</li>
-        <li>结构变化 → xfail + diff 摘要</li>
-        <li><code>--update-snapshots</code> → 批量更新基线</li>
-      </ul>
-    </div>
-    <div class="card">
-      <h3>快照结构</h3>
-      <ul>
-        <li><code>snapshots/{method}/{test_id}.json</code></li>
-        <li>含: output / timestamp / model / input_hash</li>
-        <li>Judge 裁决也记录在快照中</li>
-        <li>快照纳入 git 版本管理</li>
-      </ul>
-    </div>
-  </div>
-</div>
-
-<!-- ====== 8 STAGES ====== -->
-<div class="section">
-  <h2><span class="icon">🔄</span> 候选人招聘阶段流转 (8 个阶段)</h2>
-  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;">
-    <div style="padding:10px 16px;background:#1e3a5f;border:1px solid var(--accent);border-radius:10px;text-align:center;">
-      <div style="font-weight:700;">new_greeting</div><small style="color:var(--muted);">新招呼</small>
-    </div>
-    <span style="color:var(--muted);">→</span>
-    <div style="padding:10px 16px;background:#1e3a5f;border:1px solid var(--accent);border-radius:10px;text-align:center;">
-      <div style="font-weight:700;">communicating</div><small style="color:var(--muted);">沟通中</small>
-    </div>
-    <span style="color:var(--muted);">→</span>
-    <div style="padding:10px 16px;background:#1e3a5f;border:1px solid var(--accent);border-radius:10px;text-align:center;">
-      <div style="font-weight:700;">resume_sent</div><small style="color:var(--muted);">已投递</small>
-    </div>
-    <span style="color:var(--muted);">→</span>
-    <div style="padding:10px 16px;background:#5c2d0a;border:1px solid var(--orange);border-radius:10px;text-align:center;">
-      <div style="font-weight:700;">screening</div><small style="color:var(--muted);">筛选中 ⭐评分</small>
-    </div>
-    <span style="color:var(--muted);">→</span>
-    <div style="padding:10px 16px;background:#3b1f6e;border:1px solid var(--purple);border-radius:10px;text-align:center;">
-      <div style="font-weight:700;">pending_interview</div><small style="color:var(--muted);">待面试</small>
-    </div>
-    <span style="color:var(--muted);">→</span>
-    <div style="padding:10px 16px;background:#3b1f6e;border:1px solid var(--purple);border-radius:10px;text-align:center;">
-      <div style="font-weight:700;">interviewed</div><small style="color:var(--muted);">已面试 ⭐评分</small>
-    </div>
-    <span style="color:var(--muted);">→</span>
-    <div style="padding:10px 16px;background:#1e293b;border:1px solid var(--border);border-radius:10px;text-align:center;">
-      <div style="font-weight:700;">offer_pending</div><small style="color:var(--muted);">待发 Offer</small>
-    </div>
-  </div>
-  <div style="text-align:center;margin-top:12px;">
-    <span style="padding:8px 16px;background:#450a0a;border:1px solid var(--red);border-radius:8px;color:var(--red);font-weight:600;">eliminated 已淘汰</span>
-    <small style="color:var(--muted);margin-left:8px;">← 任一阶段可转入 (如 sending/rejected)</small>
+  <div style="margin-top:12px;font-size:0.78rem;color:var(--muted);">
+    <strong>规则：</strong>fail 在任何阶段都直接跳到 decide（HR 终局决策）。advance/pass 向前推进一格。guard 在 communicate→screen 时检查简历是否存在。
   </div>
 </div>
 
@@ -645,28 +559,31 @@
       <h3>settings.yaml</h3>
       <ul>
         <li><code>llm.provider</code> — ${LLM_PROVIDER:mock}</li>
-        <li><code>agent.scene_confidence_threshold</code> — 0.7</li>
         <li><code>agent.conversation_context_limit</code> — 20</li>
+        <li><code>agent.max_tool_retries</code> — 3</li>
         <li><code>mcp.boss_api_endpoint</code> — 预留</li>
+        <li><code>logging.level</code> — ${LOG_LEVEL:INFO}</li>
       </ul>
       <p style="margin-top:6px"><small>支持 ${ENV_VAR} 和 ${ENV_VAR:default} 占位符</small></p>
     </div>
     <div class="card">
       <h3>.env 环境变量</h3>
       <ul>
-        <li><code>DEEPSEEK_API_KEY</code> — DeepSeek API 密钥</li>
         <li><code>LLM_PROVIDER</code> — mock | deepseek</li>
-        <li><code>QWEN_API_KEY</code> — Qwen (DashScope) Judge</li>
-        <li><code>JUDGE_PROVIDER</code> — qwen | deepseek</li>
+        <li><code>DEEPSEEK_API_KEY</code> — DeepSeek API 密钥</li>
+        <li><code>QWEN_API_KEY</code> — Qwen Judge (可选)</li>
+        <li><code>LOG_LEVEL</code> — DEBUG | INFO | WARNING</li>
+        <li><code>WEB_RELOAD</code> — true 开启热重载</li>
         <li>由 python-dotenv 自动加载</li>
       </ul>
     </div>
     <div class="card">
-      <h3>response_templates.yaml</h3>
+      <h3>技能共享引用</h3>
       <ul>
-        <li>10 种场景的回复策略</li>
-        <li>tone (语气) + guide (引导) + must_include (必须包含)</li>
-        <li>ResponseNode 加载并注入 Prompt</li>
+        <li><code>skills/_shared/references/faq.md</code></li>
+        <li>薪资范围 / 福利 / 工时 / 公司介绍</li>
+        <li>SkillRegistry.shared_references() 注入每个技能上下文</li>
+        <li>所有技能共享，避免在每个 SKILL.md 中重复</li>
       </ul>
     </div>
   </div>
@@ -679,73 +596,66 @@
     <div class="card">
       <h3>🧪 Mock 模式 (测试/开发)</h3>
       <div style="background:#0f172a;border-radius:8px;padding:14px;font-family:monospace;font-size:0.75rem;line-height:1.8;">
-        <div><span style="color:var(--accent);">$</span> LLM_PROVIDER=mock python -m src.cli -c c001 -i <span style="color:var(--green);">"帮我分析张三的简历"</span></div>
-        <div style="color:var(--muted);margin-top:8px;">[Agent] 启动 | 候选人: c001 | LLM: mock</div>
-        <div style="color:var(--muted);">[Input] 帮我分析张三的简历和岗位匹配度</div>
+        <div><span style="color:var(--accent);">$</span> python src/cli.py -c resume_01 -i <span style="color:var(--green);">"帮我看看这位候选人的简历匹配度"</span></div>
+        <div style="color:var(--muted);margin-top:8px;">[Agent] 启动 | 候选人: resume_01 | LLM: mock</div>
+        <div style="color:var(--muted);">[Input] 帮我看看这位候选人的简历匹配度</div>
         <div style="color:#475569;">────────────────────────</div>
-        <div style="color:var(--text);">Mock response: 已收到您的请求。</div>
-        <div style="color:#475569;">────────────────────────</div>
-        <div><span style="color:var(--accent);">[Scene]</span> resume_screen | <span style="color:var(--accent);">confidence:</span> 60%</div>
-        <div><span style="color:var(--orange);">[Score]</span> [screening]: <span style="color:var(--green);">82</span></div>
-        <div><span style="color:var(--purple);">[Tools]</span> called: ['get_candidate_resume', 'match_jd']</div>
+        <div style="color:var(--text);">Mock response: 已处理本轮。</div>
+        <div style="color:#475569;">─</div>
+        <div><span style="color:var(--accent);">[Stage]</span> screen</div>
+        <div><span style="color:var(--purple);">[Skill]</span> screen</div>
+        <div><span style="color:var(--green);">[Outcome]</span> stay</div>
+        <div><span style="color:var(--orange);">[Tools]</span> called: []</div>
         <div style="margin-top:8px;padding:6px 10px;background:#1e293b;border-radius:4px;border-left:3px solid var(--green);font-size:0.7rem;">
-          ① Entry → ② SceneRouter (关键词命中→resume_screen) → ③ ToolDispatcher → ④ ScoreNode (mock:82) → ⑤ ResponseNode → ⑥ EndNode
+          communicate (第1轮) → 简历已在 store → advance → screen (第2轮) → Mock finish(stay)
         </div>
       </div>
     </div>
     <div class="card">
       <h3>🚀 DeepSeek 模式 (生产)</h3>
       <div style="background:#0f172a;border-radius:8px;padding:14px;font-family:monospace;font-size:0.75rem;line-height:1.8;">
-        <div><span style="color:var(--accent);">$</span> LLM_PROVIDER=deepseek python -m src.cli -c c001 -i <span style="color:var(--green);">"帮我分析张三的简历"</span></div>
-        <div style="color:var(--muted);margin-top:8px;">[Agent] 启动 | 候选人: c001 | LLM: deepseek</div>
-        <div style="color:var(--muted);">[Input] 帮我分析张三的简历和岗位匹配度</div>
+        <div><span style="color:var(--accent);">$</span> LLM_PROVIDER=deepseek python src/cli.py -c resume_01 -i <span style="color:var(--green);">"帮我看看这位候选人的简历匹配度"</span></div>
+        <div style="color:var(--muted);margin-top:8px;">[Agent] 启动 | 候选人: resume_01 | LLM: deepseek</div>
+        <div style="color:var(--muted);">[Input] 帮我看看这位候选人的简历匹配度</div>
         <div style="color:#475569;">────────────────────────</div>
-        <div style="color:var(--text);">张三的综合评分为82分，技能匹配度高...</div>
-        <div style="color:#475569;">────────────────────────</div>
-        <div><span style="color:var(--accent);">[Scene]</span> resume_screen | <span style="color:var(--accent);">confidence:</span> 92%</div>
-        <div><span style="color:var(--orange);">[Score]</span> [screening]: <span style="color:var(--green);">82</span></div>
-        <div><span style="color:var(--purple);">[Tools]</span> called: ['get_candidate_resume', 'match_jd']</div>
+        <div style="color:var(--text);">该候选人综合评分为78分，技术栈匹配度85%，经验72%...</div>
+        <div style="color:#475569;">─</div>
+        <div><span style="color:var(--accent);">[Stage]</span> screen</div>
+        <div><span style="color:var(--purple);">[Skill]</span> screen</div>
+        <div><span style="color:var(--green);">[Outcome]</span> pass</div>
+        <div><span style="color:var(--orange);">[Tools]</span> called: ['get_candidate_resume', 'match_jd']</div>
+        <div><span style="color:var(--orange);">[Score]</span> [screen]: 78</div>
         <div style="margin-top:8px;padding:6px 10px;background:#1e293b;border-radius:4px;border-left:3px solid var(--purple);font-size:0.7rem;">
-          ① Entry → ② SceneRouter (DeepSeek LLM→resume_screen 92%) → ③ ToolDispatcher → ④ ScoreNode (LLM语义评分) → ⑤ ResponseNode (LLM生成) → ⑥ EndNode
+          LLM 自行决定调用 get_candidate_resume → match_jd → 评分 78 → finish(pass) → 阶段推进到 interview
         </div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ====== WEB STREAMING ====== -->
+<!-- ====== HUMAN GATE ====== -->
 <div class="section">
-  <h2><span class="icon">🌐</span> Web Chat UI — 实时流式追踪</h2>
+  <h2><span class="icon">🔒</span> 人工闸详解</h2>
   <div class="grid-2">
     <div class="card">
-      <h3>WebSocket 事件流</h3>
+      <h3>设计原理</h3>
       <ul>
-        <li><code>run_start</code> — 包含所有节点列表</li>
-        <li><code>hr_echo</code> — 回显 HR 输入</li>
-        <li><code>node_done</code> — 每个节点完成时推送：
-          <ul>
-            <li>node: 节点名称</li>
-            <li>step: 执行步数</li>
-            <li>state: 完整序列化 AgentState</li>
-            <li>duration_ms: 节点耗时</li>
-            <li>key_fields: 提取的关键字段</li>
-          </ul>
-        </li>
-        <li><code>run_done</code> — 包含 total_steps / duration_ms / node_times</li>
-        <li><code>run_error</code> — 节点失败时的错误 + traceback</li>
+        <li>decide 技能的 <code>allowed-tools: []</code> — 默认无法发送任何消息</li>
+        <li>Agent.turn() 检测 <code>event.type == "hr_decision"</code> 时才追加 SEND_TOOLS</li>
+        <li><code>SEND_TOOLS = ["send_offer", "send_rejection"]</code> — 硬编码白名单</li>
+        <li>下轮自动收回 — 临时授予，不持久化到技能定义</li>
       </ul>
     </div>
     <div class="card">
-      <h3>前端关键字段提取</h3>
-      <p>每个 node_done 事件附带 node 相关字段：</p>
-      <ul>
-        <li><strong>entry:</strong> current_stage, conversation_length</li>
-        <li><strong>scene_router:</strong> detected_scene, scene_confidence, intent, needs_hr_confirm</li>
-        <li><strong>tool_dispatcher:</strong> pending_tools, tools_called, stage_changed</li>
-        <li><strong>score:</strong> scores, match_result</li>
-        <li><strong>response:</strong> pending_response</li>
-      </ul>
-      <p style="margin-top:8px"><small>启动：<code>python -m src.web.server</code> → http://localhost:8080<br/>WebSocket: ws://localhost:8080/ws/chat/{candidate_id}</small></p>
+      <h3>触发流程</h3>
+      <ol style="padding-left:18px;font-size:0.8rem;color:var(--muted);line-height:2;">
+        <li>Agent 进入 decide 阶段 → pending = "hr_decision"</li>
+        <li>前端展示决策面板（offer / reject 按钮）</li>
+        <li>HR 点击 → POST /api/candidates/{cid}/decision {decision: "offer"}</li>
+        <li>Server 发送 Event(type="hr_decision")</li>
+        <li>Agent.turn 临时授予 send_offer → LLM 调用发送</li>
+        <li>pending 清空，阶段保持 decide</li>
+      </ol>
     </div>
   </div>
 </div>
@@ -755,62 +665,44 @@
   <h2><span class="icon">📊</span> 关键数据</h2>
   <div class="grid-4">
     <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:800;color:var(--accent);">6</div>
-      <div style="color:var(--muted);">LangGraph 节点</div>
+      <div style="font-size:2rem;font-weight:800;color:var(--accent);">4</div>
+      <div style="color:var(--muted);">宏阶段</div>
     </div>
     <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:800;color:var(--green);">17</div>
-      <div style="color:var(--muted);">MCP 工具 (5域)</div>
+      <div style="font-size:2rem;font-weight:800;color:var(--purple);">4</div>
+      <div style="color:var(--muted);">技能 (SKILL.md)</div>
     </div>
     <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:800;color:var(--purple);">8×10</div>
-      <div style="color:var(--muted);">阶段×场景矩阵</div>
+      <div style="font-size:2rem;font-weight:800;color:var(--green);">19</div>
+      <div style="color:var(--muted);">工具 (5 模块)</div>
     </div>
     <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:800;color:var(--orange);">86</div>
-      <div style="color:var(--muted);">核心测试 ✅</div>
+      <div style="font-size:2rem;font-weight:800;color:var(--orange);">3</div>
+      <div style="color:var(--muted);">事件类型</div>
     </div>
   </div>
   <div class="grid-4" style="margin-top:16px;">
     <div class="card" style="text-align:center;">
       <div style="font-size:2rem;font-weight:800;color:var(--green);">2</div>
-      <div style="color:var(--muted);">接入方式 (CLI + Web)</div>
+      <div style="color:var(--muted);">接入 (CLI + Web)</div>
     </div>
     <div class="card" style="text-align:center;">
       <div style="font-size:2rem;font-weight:800;color:var(--accent);">3</div>
-      <div style="color:var(--muted);">LLM (mock/deepseek/qwen)</div>
+      <div style="color:var(--muted);">Provider (mock/deepseek/scripted)</div>
     </div>
     <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:800;color:var(--yellow);">69</div>
-      <div style="color:var(--muted);">真机测试题</div>
+      <div style="font-size:2rem;font-weight:800;color:var(--purple);">16+16</div>
+      <div style="color:var(--muted);">简历+JD 题库</div>
     </div>
     <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:800;color:var(--purple);">157</div>
-      <div style="color:var(--muted);">测试总计</div>
-    </div>
-  </div>
-  <div class="grid-4" style="margin-top:16px;">
-    <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:800;color:var(--orange);">16+16</div>
-      <div style="color:var(--muted);">简历+JD题库</div>
-    </div>
-    <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:800;color:var(--green);">2</div>
-      <div style="color:var(--muted);">Judge 模型 (Qwen/DeepSeek)</div>
-    </div>
-    <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:800;color:var(--accent);">5</div>
-      <div style="color:var(--muted);">快照方法目录</div>
-    </div>
-    <div class="card" style="text-align:center;">
-      <div style="font-size:2rem;font-weight:800;color:var(--purple);">10</div>
-      <div style="color:var(--muted);">场景类型识别</div>
+      <div style="font-size:2rem;font-weight:800;color:var(--yellow);">101</div>
+      <div style="color:var(--muted);">快速测试 (mock)</div>
     </div>
   </div>
 </div>
 
 <p style="text-align:center;color:var(--muted);font-size:0.75rem;margin-top:40px;">
-  BOSS 直聘招聘人事 Agent &middot; LangGraph + MCP + DeepSeek &middot; Qwen Judge &middot; 86 core + 71 live = 157 tests
+  BOSS 直聘招聘人事 Agent v3 &middot; 单 Agent 技能运行时 &middot; LLM Tool-Use &middot; 人工闸 &middot; 事件驱动
 </p>
 
 </div>

@@ -40,34 +40,3 @@ def test_scores_and_report_roundtrip():
     assert s.get_scores("resume_01")["tech_interview"]["score"] == 80
     assert s.get_report("resume_01", "tech_interview") == "扎实"
 
-
-import pytest
-from graph.state import AgentState
-
-
-@pytest.mark.asyncio
-async def test_resume_score_persists_stage_to_store(monkeypatch):
-    from graph.nodes.scores import resume_score as mod
-    from tools.datastore import get_store
-
-    class _P:
-        async def score_candidate(self, **kw):
-            return {"score": 82, "reasons": [], "highlights": [], "concerns": []}
-    monkeypatch.setattr(mod, "get_llm_provider", lambda: _P())
-
-    get_store().set_stage("resume_01", "resume_screening")
-    state: AgentState = {"candidate_id": "resume_01", "current_stage": "resume_screening",
-                         "tool_results": {"get_candidate_resume": {"parsed": {"skills": ["Java"]}}},
-                         "scores": {}}
-    await mod.resume_score_node(state)
-    assert get_store().get_stage("resume_01") == "tech_interview"
-
-
-@pytest.mark.asyncio
-async def test_entry_reads_stage_from_store():
-    from graph.nodes.entry import entry_node
-    from tools.datastore import get_store
-    get_store().set_stage("resume_01", "tech_interview")
-    # state carries a STALE stage; entry must prefer the store's value
-    result = await entry_node({"candidate_id": "resume_01", "current_stage": "new_greeting"})
-    assert result["current_stage"] == "tech_interview"

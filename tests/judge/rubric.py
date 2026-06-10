@@ -1,14 +1,19 @@
 """Rubric definitions for each LLM method evaluation."""
-import yaml
 from pathlib import Path
 
 _DATA_DIR = Path(__file__).parent.parent / "test_data"
-_TEMPLATES_PATH = Path(__file__).parent.parent.parent / "src" / "config" / "response_templates.yaml"
 
-
-def _load_templates() -> dict:
-    with open(_TEMPLATES_PATH, "r", encoding="utf-8") as f:
-        return yaml.safe_load(f)
+# Scene-specific rubric presets (formerly loaded from response_templates.yaml)
+_SCENE_PRESETS = {
+    "greeting": {"must_include": ["候选人称呼", "公司/岗位简介"], "tone": "友好热情", "guide": ""},
+    "resume_screen": {"must_include": ["匹配度评分", "候选人亮点", "风险提示", "建议操作"], "tone": "专业分析", "guide": ""},
+    "interview_invite": {"must_include": ["面试时间选项", "面试形式", "预计时长"], "tone": "正式邀请", "guide": ""},
+    "general_chat": {"must_include": [], "tone": "自然友好", "guide": ""},
+    "salary_talk": {"must_include": ["薪资范围", "福利亮点"], "tone": "坦诚专业", "guide": ""},
+    "follow_up": {"must_include": ["跟进事项", "截止时间(如有)"], "tone": "及时跟进", "guide": ""},
+    "interview_feedback": {"must_include": ["各维度评分", "综合评价", "建议"], "tone": "客观评估", "guide": ""},
+    "objection_handle": {"must_include": ["对异议的回应", "解决方案"], "tone": "共情理解", "guide": ""},
+}
 
 
 RUBRIC_RESPONSE = {
@@ -42,13 +47,12 @@ RUBRIC_RESPONSE = {
 
 
 def get_response_rubric(scene: str) -> dict:
-    """Build scene-specific rubric from response_templates.yaml."""
-    templates = _load_templates()
-    scene_template = templates.get("templates", {}).get(scene, {})
+    """Build scene-specific rubric from inlined presets."""
+    preset = _SCENE_PRESETS.get(scene, {})
     return {
-        "must_include": scene_template.get("must_include", []),
-        "tone": scene_template.get("tone", "专业"),
-        "guide": scene_template.get("guide", ""),
+        "must_include": preset.get("must_include", []),
+        "tone": preset.get("tone", "专业"),
+        "guide": preset.get("guide", ""),
         "dimensions": dict(RUBRIC_RESPONSE["dimensions"]),
         "forbidden_patterns": list(RUBRIC_RESPONSE["forbidden_patterns"]),
     }

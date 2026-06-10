@@ -13,7 +13,7 @@ async def test_mock_tool_use_finishes():
 class _Fn:
     def __init__(self, name, args): self.name = name; self.arguments = args
 class _TC:
-    def __init__(self, name, args): self.function = _Fn(name, args)
+    def __init__(self, name, args, tc_id=""): self.function = _Fn(name, args); self.id = tc_id
 class _Msg:
     def __init__(self, tool_calls=None, content=None): self.tool_calls = tool_calls; self.content = content
 class _Resp:
@@ -31,7 +31,8 @@ async def test_deepseek_tool_use_returns_tool_call():
     p._client = _Client(_Resp(_Msg(tool_calls=[_TC("match_jd", '{"resume_id":"c1","jd_id":"jd_01"}')])))
     action = await p.tool_use([{"role": "system", "content": "s"}], ["match_jd"])
     assert action == {"type": "tool_call", "name": "match_jd",
-                      "arguments": {"resume_id": "c1", "jd_id": "jd_01"}}
+                      "arguments": {"resume_id": "c1", "jd_id": "jd_01"},
+                      "tool_call_id": ""}
 
 
 @pytest.mark.asyncio

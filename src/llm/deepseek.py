@@ -174,7 +174,8 @@ class DeepSeekProvider(ILLMProvider):
             if tc.function.name == "finish":
                 return {"type": "finish", "outcome": args.get("outcome", "stay"),
                         "reply": args.get("reply", ""), "audience": args.get("audience", "candidate")}
-            return {"type": "tool_call", "name": tc.function.name, "arguments": args}
+            return {"type": "tool_call", "name": tc.function.name, "arguments": args,
+                    "tool_call_id": getattr(tc, "id", "")}
         # No tool call → treat plain content as a candidate-facing reply, stay in stage.
         return {"type": "finish", "outcome": "stay",
                 "reply": getattr(msg, "content", None) or "", "audience": "candidate"}

@@ -100,7 +100,11 @@ class CandidateStore:
                  "salary_range": j.get("salary_range", {})}
                 for jid, j in self._jds.items()]
 
-    def send_message(self, cid: str, content: str) -> dict:
+    def send_message(self, cid: str, content: str, role: str | None = None) -> dict:
+        if role is not None:
+            # Explicit role — just record, no simulated reply / delay.
+            self._append_msg(cid, role, content)
+            return {"message_id": f"msg_{uuid.uuid4().hex[:8]}", "status": "sent"}
         self._append_msg(cid, "hr", content)
         time.sleep(random.uniform(0.5, 2.0))
         reply = self._generate_reply(cid, content)
