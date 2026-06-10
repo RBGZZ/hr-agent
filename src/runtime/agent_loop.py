@@ -5,12 +5,13 @@ the model emits a `finish` action, then returns a structured result.
 import json
 
 
-async def run_skill(skill, ctx, provider, registry, max_iters: int = 10, allowed_tools=None) -> dict:
+async def run_skill(skill, ctx, provider, registry, max_iters: int = 10, allowed_tools=None, required_tools=None) -> dict:
     messages = [{"role": "system", "content": skill.body}]
     if ctx:
         messages.append({"role": "user", "content": str(ctx)})
     allowed = set(allowed_tools if allowed_tools is not None else skill.allowed_tools)
     tool_calls: list[dict] = []
+    required = required_tools if required_tools is not None else getattr(skill, "required_tools", {})
 
     for _ in range(max_iters):
         action = await provider.tool_use(messages, list(allowed))
@@ -51,8 +52,27 @@ async def run_skill(skill, ctx, provider, registry, max_iters: int = 10, allowed
             continue
 
         if atype == "finish":
+            outcome = action.get("outcome", "stay")
+            # Required-tools check: only for non-stay outcomes (stay = still chatting, no gate)
+            if outcome != "stay" and required:
+                counts = {}
+                for tc in tool_calls:
+                    n = tc.get("name", "") if isinstance(tc, dict) else tc
+                    counts[n] = counts.get(n, 0) + 1
+                missing = []
+                for tool_name, min_count in required.items():
+                    if counts.get(tool_name, 0) < min_count:
+                        need = min_count - counts.get(tool_name, 0)
+                        missing.append(f"{tool_name}（还需 {need} 次）")
+                if missing:
+                    messages.append({
+                        "role": "tool",
+                        "tool_call_id": "",
+                        "content": f"错误：必须先调用以下工具才能 finish({outcome})：{'、'.join(missing)}。请继续调用未完成的工具。",
+                    })
+                    continue
             return {"reply": action.get("reply", ""),
-                    "outcome": action.get("outcome", "stay"),
+                    "outcome": outcome,
                     "audience": action.get("audience", "candidate"),
                     "state_updates": action.get("state_updates", {}),
                     "tool_calls": tool_calls}

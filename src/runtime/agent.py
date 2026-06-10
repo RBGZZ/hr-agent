@@ -43,7 +43,7 @@ class Agent:
             "candidate_info": cinfo,
             "refs": self.skills.shared_references(),
         }
-        result = await run_skill(skill, ctx, self.provider, self.tools, allowed_tools=turn_tools)
+        result = await run_skill(skill, ctx, self.provider, self.tools, allowed_tools=turn_tools, required_tools=skill.required_tools)
 
         # Structured transition (no guard — screen skill checks resume internally).
         prev_stage = state.current_stage
