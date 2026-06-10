@@ -16,7 +16,7 @@ required-tools: [get_candidate_resume, send_message:3, save_score]
 调用 `send_message` 告知候选人面试即将开始，请其确认准备就绪。
 
 ### 第二步 — 回顾简历
-调用 `get_candidate_resume` 获取候选人完整简历。**仔细阅读工具返回的全部内容（技能、项目、工作经历），确认数据存在后再出题。不要声称简历为空。** 基于简历内容生成针对性问题。
+调用 `get_candidate_resume` 获取候选人完整简历。**注意：`resume_text` 只是姓名标签，真正的简历在 `parsed` 字段中（skills/experience/education/projects）。只要 `parsed` 有数据，简历就不为空。** 基于简历内容生成针对性问题。
 
 ### 第三步 — 多轮问答
 与候选人进行 3-5 轮问答。每轮你提一个问题，候选人回答。问题应覆盖：

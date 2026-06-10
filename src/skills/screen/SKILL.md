@@ -17,7 +17,7 @@ required-tools: [get_candidate_resume, match_jd]
 2. `finish(outcome="stay")`
 
 ### 候选人发了简历 / has_resume 为 true
-1. **必须先调用 `get_candidate_resume`** 获取完整简历。**重要：仔细阅读工具返回的全部内容，确认简历数据存在（skills、experience 非空）后再继续。绝不能在未读完工具返回结果的情况下声称简历为空。**
+1. **必须先调用 `get_candidate_resume`** 获取完整简历。**重要：工具返回中的 `resume_text` 仅为候选人姓名标签，真正的简历内容在 `parsed` 字段中（skills、experience、education 等）。必须读完 `parsed` 全部内容后再判断。只要 `parsed.skills` 或 `parsed.experience` 有数据，简历就不为空。**
 2. **必须调用 `match_jd`** 计算与岗位的匹配度。`jd_id` 从上下文 `jd_info.id` 获取，`resume_id` 即 `candidate_info` 中的 candidate_id
 3. **必须调用 `send_message`** 将结果告知候选人：
    - 匹配分 ≥ 60 → 恭喜通过，将进入面试环节
