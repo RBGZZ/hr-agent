@@ -154,14 +154,10 @@ body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-
         <div id="jdl"></div>
       </details>
       <details class="tb-c" open>
-        <summary>🎤 面试模拟</summary>
-        <div style="display:flex;gap:4px;margin:4px 0">
-          <select id="ivType" style="flex:1;background:var(--bg);border:1px solid var(--bd);color:var(--tx);font-size:.65rem;border-radius:4px"><option value="tech">技术面</option><option value="hr">HR面</option></select>
-          <button onclick="genInterview()" style="font-size:.6rem;background:var(--yl);border:none;border-radius:4px;cursor:pointer">生成记录</button>
-          <button onclick="completeInterview()" id="completeBtn" disabled style="font-size:.6rem;background:var(--or);border:none;border-radius:4px;cursor:pointer">提交评分</button>
+        <summary>🎤 面试控制</summary>
+        <div id="ivPanel" style="font-size:.65rem">
+          <div style="color:var(--mu);padding:4px 0">进入面试阶段后可用</div>
         </div>
-        <div id="ivRecord" style="font-size:.6rem;color:var(--mu)"></div>
-        <div id="scoreCard"></div>
       </details>
     </div>
   </div>
@@ -170,7 +166,6 @@ body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-
 <script>
 // ── State ──
 let ws=null, isRunning=false, selCid="resume_01", sendTimer=null, reconnectTimer=null;
-let lastIid=null;
 const $d=document.getElementById("d"),$dl=document.getElementById("dl"),
       $sb=document.getElementById("sb"),$mi=document.getElementById("mi"),
       $cs=document.getElementById("cs"),$ts=document.getElementById("ts");
@@ -314,10 +309,17 @@ function handle(ev){
     case"turn_done":
       _clearSendTimer();
       removeLoading();
-      addChat("hr",ev.reply||"(无回复)");
+      // Show actual sent messages from tool_calls, not internal finish reply
+      let sentMsgs=(ev.tool_calls||[]).filter(t=>t.name==="send_message"&&t.arguments?.content);
+      if(sentMsgs.length){
+        sentMsgs.forEach(t=>addChat("hr",t.arguments.content));
+      }else{
+        addChat("hr",ev.reply||"(无回复)");
+      }
       addTurnCard(ev);
       $ts.textContent=`✅ ${STAGE_CN[ev.stage]||ev.stage}`;
       isRunning=false;$sb.disabled=false;$d.className="conn-dot on";
+      _updateIvPanel(ev.stage, ev.scores, ev.tool_calls);
       refreshSession();
       break;
     case"turn_error":
@@ -424,6 +426,7 @@ async function refreshSession(){
 
     // M2: Lightweight badge refresh — no full TestBank reload
     refreshStageBadges();
+    _updateIvPanel(s.current_stage, s.scores);
   }catch(e){}
 }
 
@@ -450,44 +453,33 @@ function doSend(content){
   ws.send(JSON.stringify({type:"hr_input",content}));
 }
 
-// ── Interview ──
+// ── Interview Control Panel ──
 
-// L1: genInterview error handling
-async function genInterview(){
-  try{
-    let t=document.getElementById("ivType").value;
-    let r=await fetch(`/api/candidates/${selCid}/mock-interview`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({interview_type:t})});
-    if(!r.ok)throw new Error(`HTTP ${r.status}`);
-    let d=await r.json();lastIid=d.interview_id;
-    document.getElementById("ivRecord").innerHTML=`📄 ${d.interview_id} · ${d.record.transcript.length} 轮<br>`+d.record.transcript.map(m=>`<b>${m.role==='assistant'?'面试官':'候选人'}:</b> ${esc(m.content)}`).join("<br>");
-    document.getElementById("completeBtn").disabled=false;
-  }catch(e){
-    document.getElementById("ivRecord").innerHTML=`<span style="color:var(--rd)">❌ 生成面试记录失败: ${esc(e.message)}</span>`;
-    console.error("genInterview",e);
-  }
-}
+let ivRounds=0, ivScore=null;
 
-// H3: completeInterview error handling
-async function completeInterview(){
-  if(!lastIid)return;
-  document.getElementById("completeBtn").disabled=true;
-  try{
-    let r=await fetch(`/api/candidates/${selCid}/interview-complete`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({})});
-    if(!r.ok){let msg=r.status===400?(await r.json()).detail||"请求错误":"服务器错误";throw new Error(msg)}
-    let d=await r.json();
-    document.getElementById("scoreCard").innerHTML=`
-      <div class="tc" style="margin-top:6px">
-        <div class="tc-h">${stageBadge(d.current_stage)} <span class="tc-skill">${d.skill||'interview'}</span> <span class="tc-outcome ${d.outcome||'stay'}">${OUTCOME_CN[d.outcome]||d.outcome}</span></div>
-        ${d.tool_calls?.length?`<div class="tc-tools">${d.tool_calls.map(t=>`<span class="tc-tool">🔧 ${t}</span>`).join('')}</div>`:''}
-        <div class="tc-reply">${esc(d.reply||'')}</div>
-      </div>`;
-    refreshSession();
-  }catch(e){
-    document.getElementById("completeBtn").disabled=false;
-    showToast("提交面试评分失败: "+esc(e.message));
-    console.error("completeInterview",e);
+function _updateIvPanel(stage, scores, toolCalls){
+  let p=document.getElementById("ivPanel");
+  if(!p)return;
+  if(stage!=="interview"){
+    p.innerHTML='<div style="color:var(--mu);padding:4px 0">进入面试阶段后可用</div>';
+    ivRounds=0;ivScore=null;return;
   }
+  // Count send_message calls this turn
+  if(toolCalls){toolCalls.forEach(t=>{if((t.name||t)==="send_message")ivRounds++})}
+  if(scores&&scores.interview){ivScore=scores.interview.score||scores.interview}
+  let status=ivScore?"✅ 已完成":ivRounds>0?"▶ 进行中":"⏳ 等待开始";
+  let minRounds=3;
+  p.innerHTML=`
+    <div style="margin:4px 0"><span style="color:var(--mu)">状态:</span> <b>${status}</b></div>
+    <div style="margin:4px 0"><span style="color:var(--mu)">对话轮数:</span> <b>${ivRounds}</b> / ${minRounds} (最低)</div>
+    ${ivScore!==null?`<div style="margin:4px 0"><span style="color:var(--mu)">评分:</span> <b style="color:var(--gn)">${ivScore} 分</b></div>`:''}
+    <div style="display:flex;gap:4px;margin-top:6px">
+      <button onclick="_ivStart()" style="font-size:.6rem;background:var(--gn);color:#0f172a;border:none;border-radius:4px;cursor:pointer;padding:3px 8px">开始面试</button>
+      <button onclick="_ivEnd()" style="font-size:.6rem;background:var(--or);border:none;border-radius:4px;cursor:pointer;padding:3px 8px">提前结束</button>
+    </div>`;
 }
+function _ivStart(){fillInput("我们开始面试吧");send()}
+function _ivEnd(){fillInput("面试到此结束，请给出评分");send()}
 
 // ── Human Gate ──
 
