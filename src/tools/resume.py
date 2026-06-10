@@ -1,8 +1,7 @@
 """Resume tools — @tool decorator registration."""
-import uuid
-from datetime import datetime, timezone
 from tools import tool
 from tools.base import ToolResult
+from tools.datastore import get_store
 
 
 @tool(name="parse_resume", description="解析简历文本", tags=["resume", "read"])
