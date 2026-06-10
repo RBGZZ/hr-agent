@@ -1,7 +1,7 @@
 # web-test-console Specification
 
 ## Purpose
-Single-agent v3 web console with a 3-panel layout (Chat | Trace | Test Bank), event-driven turn execution, skill trace cards, session view, mock interview simulation, and a human-gated offer/rejection panel.
+Single-agent v3 web console with a 3-panel layout (Chat | Trace | Test Bank), event-driven turn execution, skill trace cards, session view, interview control panel, and a human-gated offer/rejection panel.
 
 ## Requirements
 ### Requirement: 事件触发面板
@@ -14,19 +14,19 @@ Single-agent v3 web console with a 3-panel layout (Chat | Trace | Test Bank), ev
 
 ### Requirement: 会话视图
 
-控制台 SHALL 展示当前会话状态：`current_stage`、`pending`、记忆摘要 / 最近轮、已有评分。数据源为 `GET /api/candidates/{cid}/session`。
+控制台 SHALL 展示当前会话状态：`current_stage`、`pending`、记忆摘要、已有评分。阶段标签 SHALL 为：screen=筛选、pre_interview=待面试、interview=面试、decide=终局。数据源为 `GET /api/candidates/{cid}/session`。默认阶段 SHALL 为 screen。
 
-#### Scenario: 查看会话
-- **WHEN** 选中一个候选人
-- **THEN** 控制台 SHALL 显示其会话的阶段、pending 标志与评分
+#### Scenario: 查看新候选人的会话
+- **WHEN** 选中一个未交互过的新候选人
+- **THEN** 控制台 SHALL 显示其阶段为"筛选"
 
 ### Requirement: 技能执行 Trace
 
-控制台 Trace 面板 SHALL 以 turn card 形式展示每轮执行的：当前 stage badge、激活的技能名、工具调用序列（`tool_calls`）与 `finish` outcome（stay/advance/pass/fail）。WebSocket 事件流为 `turn_start` → `turn_done`。
+控制台 Trace 面板 SHALL 以 turn card 形式展示每轮执行的：当前 stage badge、激活的技能名、工具调用序列与 `finish` outcome。stage badge 的 CSS 类 SHALL 包含新阶段 `pre_interview` 的样式。
 
-#### Scenario: 一轮 Trace
-- **WHEN** 处理 `screen` 阶段的一轮
-- **THEN** Trace SHALL 显示 `stage=screen`、`skill=screen`、工具序列（如 get_candidate_resume、match_jd）与 outcome
+#### Scenario: pre_interview 轮 Trace
+- **WHEN** 处理 `pre_interview` 阶段的一轮
+- **THEN** Trace SHALL 显示 `stage=pre_interview`、`skill=pre_interview`、工具序列与 outcome
 
 ### Requirement: HR 决策门
 
@@ -36,26 +36,18 @@ Single-agent v3 web console with a 3-panel layout (Chat | Trace | Test Bank), ev
 - **WHEN** 选中处于 decide 阶段且 pending=hr_decision 的候选人
 - **THEN** 控制台 SHALL 显示评分与建议，并仅在人工点击「发 offer」时以 `hr_decision` 事件触发发送
 
-### Requirement: 面试操作区
+### Requirement: 面试控制面板
 
-控制台 SHALL 提供面试模拟区：可对候选人"生成模拟面试记录"（调用 `POST /api/candidates/{cid}/mock-interview`），查看生成的 `InterviewRecord` transcript，并通过"提交评分"触发 `POST /api/candidates/{cid}/interview-complete` 来运行 interview 技能的评分分支。
+控制台 SHALL 提供面试控制面板：仅在 interview 阶段显示状态（等待开始/进行中/已完成）、对话轮数、评分，并提供"开始面试"和"提前结束"按钮。
 
-#### Scenario: 生成并提交模拟面试
-- **WHEN** 在面试操作区对某候选人点击"生成记录"再点击"提交评分"
-- **THEN** 控制台 SHALL 先展示生成的 InterviewRecord，再提交 interview-complete 事件并在 Trace 中显示评分结果
-
-### Requirement: 评分卡与报告渲染
-
-控制台 SHALL 渲染面试评分产出：当前 stage、skill、outcome、tool_calls 与 reply。
-
-#### Scenario: 展示评分结果
-- **WHEN** interview-complete 返回
-- **THEN** 控制台 SHALL 展示该候选人的 skill/outcome/tool_calls/reply
+#### Scenario: 显示面试状态
+- **WHEN** 当前阶段为 interview
+- **THEN** 控制台 SHALL 显示面试状态、send_message 调用次数、评分（如有）
 
 ### Requirement: Test Bank 显示阶段与评分
 
-候选人列表（Test Bank）SHALL 显示每位候选人来自 SessionStore 的当前 stage 与评分徽章。数据源为 `GET /api/candidates/{cid}/session`。
+候选人列表 SHALL 按更新后的阶段标签（筛选/待面试/面试/终局）显示每位候选人的当前 stage 与评分徽章。
 
-#### Scenario: 候选人列表带阶段徽章
+#### Scenario: 候选人列表带新阶段徽章
 - **WHEN** 加载候选人列表
-- **THEN** 每行 SHALL 显示该候选人的当前 stage 及已有评分
+- **THEN** 每行 SHALL 显示更新后的阶段标签及已有评分
