@@ -8,7 +8,7 @@ from dataclasses import dataclass, field, asdict
 from pathlib import Path
 
 DEFAULT_ROOT = Path(__file__).parent.parent.parent / "sessions"
-DEFAULT_STAGE = "communicate"
+DEFAULT_STAGE = "screen"
 
 
 @dataclass

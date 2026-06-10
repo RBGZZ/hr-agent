@@ -1,17 +1,15 @@
-"""v3 stage machine: 4 macro stages + structured-outcome transitions + guardrails.
+"""v3 stage machine: 4 macro stages + structured-outcome transitions.
 
 Coexists with v2's pipeline/rules.py until v2 is removed. The LLM decides WITHIN a
-skill; transitions BETWEEN stages are computed here from the skill's `finish(outcome)`
-and validated against store reality (guardrails).
+skill; transitions BETWEEN stages are computed here from the skill's `finish(outcome)`.
 """
 
-STAGES = ["communicate", "screen", "interview", "decide"]
+STAGES = ["screen", "pre_interview", "interview", "decide"]
 
-# eliminated is a `decide` outcome, not a stage; interview's tech/HR rounds are a
-# `round` field inside the session, not separate stages.
+# eliminated is a `decide` outcome, not a stage.
 _ADVANCE = {
-    "communicate": "screen",
-    "screen": "interview",
+    "screen": "pre_interview",
+    "pre_interview": "interview",
     "interview": "decide",
     "decide": "decide",
 }
@@ -22,14 +20,7 @@ def advance_stage(stage: str, outcome: str) -> str:
     if outcome == "stay":
         return stage
     if outcome == "fail":
-        return "decide"                 # any interview/screen failure → HR decision (reject rec)
+        return "decide"                 # any stage failure → HR decision
     if outcome in ("advance", "pass"):
         return _ADVANCE.get(stage, stage)
     return stage
-
-
-def guard(stage: str, target: str, has_resume: bool) -> str:
-    """Validate a proposed transition against store reality; block → stay put."""
-    if stage == "communicate" and target == "screen" and not has_resume:
-        return stage                    # can't screen without a resume in the store
-    return target

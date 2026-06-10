@@ -5,7 +5,7 @@ from runtime.session_store import SessionStore, SessionState
 
 def test_state_roundtrip_and_default(tmp_path):
     store = SessionStore(root=tmp_path)
-    assert store.load_state("c1").current_stage == "communicate"   # default
+    assert store.load_state("c1").current_stage == "screen"   # default
     s = store.load_state("c1")
     s.current_stage = "screen"
     s.scores["screen"] = {"score": 80}

@@ -1,24 +1,20 @@
 import pytest
-from pipeline.stage_machine import advance_stage, guard, STAGES
+from pipeline.stage_machine import advance_stage, STAGES
 
 
 def test_stages():
-    assert STAGES == ["communicate", "screen", "interview", "decide"]
+    assert STAGES == ["screen", "pre_interview", "interview", "decide"]
 
 
 @pytest.mark.parametrize("stage,outcome,expected", [
-    ("communicate", "advance", "screen"),
-    ("screen", "pass", "interview"),
+    ("screen", "pass", "pre_interview"),
+    ("screen", "advance", "pre_interview"),
+    ("pre_interview", "advance", "interview"),
     ("interview", "pass", "decide"),
     ("screen", "fail", "decide"),
+    ("pre_interview", "fail", "decide"),
     ("interview", "fail", "decide"),
-    ("communicate", "stay", "communicate"),
+    ("screen", "stay", "screen"),
 ])
 def test_advance_stage(stage, outcome, expected):
     assert advance_stage(stage, outcome) == expected
-
-
-def test_guard_blocks_screen_without_resume():
-    # proposed communicate->screen but no resume → stays communicate
-    assert guard("communicate", "screen", has_resume=False) == "communicate"
-    assert guard("communicate", "screen", has_resume=True) == "screen"

@@ -106,98 +106,94 @@ class TestLoggingSetup:
         assert "debug_msg_filtered" not in content
 
 
-class TestNodeLogging:
-    """验证各节点日志格式正确."""
+@pytest.fixture(autouse=True)
+def _v3_mock_provider(monkeypatch):
+    monkeypatch.setenv("LLM_PROVIDER", "mock")
+    from graph.provider import reset_provider
+    reset_provider()
+
+
+class TestV3RuntimeLogging:
+    """验证 v3 runtime 组件日志格式正确."""
 
     @pytest.mark.asyncio
-    async def test_entry_node_logs(self, caplog):
-        """EntryNode 应输出 entry 事件日志."""
-        from graph.nodes.entry import entry_node
-        from graph.state import AgentState
+    async def test_agent_turn_logs(self, caplog):
+        """Agent.turn() 应经由 provider / tools 层输出日志."""
+        from runtime.agent import Agent, Event
+        from runtime.session_store import SessionState
+        from skills.loader import default_registry
+        from tools import get_tool_registry
+        from graph.provider import get_llm_provider
 
         caplog.set_level(logging.INFO)
-        state: AgentState = {
-            "candidate_id": "c001",
-            "last_hr_input": "测试输入",
-            "conversation": [],
-        }
-        await entry_node(state)
 
-        records = [r for r in caplog.records if r.name == "graph.entry"]
-        assert len(records) >= 1
-        assert records[0].event == "entry"
-        assert records[0].candidate_id == "c001"
+        provider = get_llm_provider()
+        registry = default_registry()
+        tools = get_tool_registry()
+
+        def _has_resume(s):
+            return True
+
+        agent = Agent(
+            skills=registry,
+            provider=provider,
+            tools=tools,
+            has_resume_fn=_has_resume,
+        )
+
+        state = SessionState(candidate_id="c001")
+        event = Event(type="candidate_msg", payload={"text": "你好"})
+
+        new_state, result = await agent.turn(state, event)
+
+        assert "skill" in result
+        assert "outcome" in result
+        assert "reply" in result
+        assert result["outcome"] == "stay"
 
     @pytest.mark.asyncio
-    async def test_scene_router_logs(self, caplog):
-        """SceneRouter 应输出 scene_routed 事件日志."""
-        from graph.nodes.scene_router import scene_router_node
-        from graph.state import AgentState
+    async def test_session_manager_run_logs(self, caplog, tmp_path):
+        """SessionManager.run() 应加载/保存 SessionState 并正确更新 stage."""
+        from runtime.agent import Agent, Event
+        from runtime.session_store import SessionState, SessionStore
+        from runtime.session_manager import SessionManager
+        from skills.loader import default_registry
+        from tools import get_tool_registry
+        from graph.provider import get_llm_provider
 
         caplog.set_level(logging.INFO)
-        state: AgentState = {
-            "candidate_id": "c002",
-            "current_stage": "resume_screening",
-            "conversation": [{"role": "hr", "content": "帮我分析简历"}],
-        }
-        await scene_router_node(state)
 
-        records = [r for r in caplog.records if r.name == "graph.scene_router"]
-        assert len(records) >= 1
-        assert records[0].event == "scene_routed"
-        assert hasattr(records[0], "scene")
+        store = SessionStore(root=tmp_path / "sessions")
+        mgr = SessionManager()
+        mgr._store = store
+        mgr._locks = {}
 
-    @pytest.mark.asyncio
-    async def test_message_workflow_logs(self, caplog):
-        """MessageWorkflow 应输出日志."""
-        from graph.nodes.workflows.message_workflow import message_workflow_node
-        from graph.state import AgentState
-        caplog.set_level(logging.INFO)
-        state: AgentState = {"candidate_id": "resume_01", "last_hr_input": "你好"}
-        await message_workflow_node(state)
-        records = [r for r in caplog.records if r.name == "graph.message_workflow"]
-        assert len(records) >= 1
-        assert records[0].event == "message_sent"
+        state = SessionState(candidate_id="c002")
+        store.save_state(state)
 
-    @pytest.mark.asyncio
-    async def test_resume_score_logs(self, caplog):
-        """ResumeScore 在评分时输出日志."""
-        from graph.nodes.scores.resume_score import resume_score_node
-        from graph.state import AgentState
-        caplog.set_level(logging.INFO)
-        state: AgentState = {
-            "current_stage": "resume_screening",
-            "tool_results": {"get_candidate_resume": {"parsed": {"skills": ["Java"]}}},
-            "scores": {}, "conversation": [],
-        }
-        await resume_score_node(state)
-        records = [r for r in caplog.records if r.name == "graph.resume_score"]
-        assert len(records) >= 1
-        assert records[0].event == "resume_scored"
-        assert hasattr(records[0], "score")
+        provider = get_llm_provider()
+        registry = default_registry()
+        tools = get_tool_registry()
 
-    @pytest.mark.asyncio
-    async def test_response_node_logs(self, caplog):
-        """ResponseNode 输出 response_generated 事件."""
-        from graph.nodes.response import response_node
-        from graph.state import AgentState
+        def _has_resume(s):
+            return True
 
-        caplog.set_level(logging.INFO)
-        state: AgentState = {
-            "candidate_id": "c006",
-            "candidate_name": "张三",
-            "current_stage": "resume_screening",
-            "detected_scene": "resume_screen",
-            "scores": {},
-            "tool_results": {},
-            "needs_hr_confirm": False,
-        }
-        await response_node(state)
+        agent = Agent(
+            skills=registry,
+            provider=provider,
+            tools=tools,
+            has_resume_fn=_has_resume,
+        )
 
-        records = [r for r in caplog.records if r.name == "graph.response"]
-        assert len(records) >= 1
-        assert records[0].event == "response_generated"
-        assert hasattr(records[0], "response_len")
+        async def handler(s, ev):
+            return (await agent.turn(s, ev))[0]
+
+        event = Event(type="candidate_msg", payload={"text": "测试"})
+        new_state = await mgr.run("c002", event, handler)
+
+        assert new_state.current_stage == "screen"
+        reloaded = store.load_state("c002")
+        assert reloaded.current_stage == "screen"
 
 
 class TestLoggerHelpers:

@@ -50,4 +50,4 @@ async def test_sessions_isolated(tmp_path):
     await sm.run("c1", None, set_stage)
     from runtime.session_store import SessionStore
     c2 = SessionStore(root=tmp_path).load_state("c2")
-    assert c2.current_stage == "communicate" and c2.scores == {}   # untouched
+    assert c2.current_stage == "screen" and c2.scores == {}   # untouched

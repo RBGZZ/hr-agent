@@ -4,7 +4,7 @@ loop (granting send tools only on hr_decision), then advance the stage via the m
 structured (finish outcome) and validated (guard)."""
 from dataclasses import dataclass
 from runtime.agent_loop import run_skill
-from pipeline.stage_machine import advance_stage, guard
+from pipeline.stage_machine import advance_stage
 
 SEND_TOOLS = ["send_offer", "send_rejection"]
 
@@ -30,22 +30,34 @@ class Agent:
         if event.type == "hr_decision":
             turn_tools = turn_tools + SEND_TOOLS
 
+        # Pre-fetch candidate info from store so the LLM knows the name / resume
+        # status without needing to call get_candidate_state every turn.
+        from tools.datastore import get_store
+        cinfo = get_store().get_candidate(state.candidate_id)
+
         ctx = {
             "stage": state.current_stage,
             "event": {"type": event.type, "payload": event.payload or {}},
             "scores": state.scores,
             "resume_summary": state.resume.get("summary", ""),
+            "candidate_info": cinfo,
             "refs": self.skills.shared_references(),
         }
         result = await run_skill(skill, ctx, self.provider, self.tools, allowed_tools=turn_tools)
 
-        # Structured transition + guardrail.
+        # Structured transition (no guard — screen skill checks resume internally).
+        prev_stage = state.current_stage
         target = advance_stage(state.current_stage, result.get("outcome", "stay"))
-        state.current_stage = guard(state.current_stage, target, self.has_resume_fn(state))
+        state.current_stage = target
 
         if event.type == "hr_decision":
             state.pending = ""
         elif state.current_stage == "decide":
             state.pending = "hr_decision"
+
+        # Enrich result with skill identity + transition info for trace display.
+        result["skill"] = skill.name
+        result["next_stage"] = state.current_stage
+        result["prior_stage"] = prev_stage
 
         return state, result
