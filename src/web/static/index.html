@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BOSS直聘 Agent V2 — Web Chat</title>
+<title>BOSS直聘 Agent V3 — Web Chat</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
 <style>
 :root{--bg:#0f172a;--srf:#1e293b;--bd:#334155;--tx:#e2e8f0;--mu:#94a3b8;--ac:#38bdf8;--gn:#4ade80;--yl:#fbbf24;--rd:#f87171;--pu:#a78bfa;--or:#fb923c;--cy:#22d3ee;--bl:#3b82f6}
@@ -31,30 +31,48 @@ body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-
 .input-row input:focus{outline:none;border-color:var(--ac)}
 .input-row button{padding:8px 16px;background:var(--ac);color:#0f172a;border:none;border-radius:8px;font-weight:700;cursor:pointer;font-size:.85rem;white-space:nowrap}
 .input-row button:disabled{opacity:.5;cursor:not-allowed}
-/* Node bar */
-.node-bar{display:flex;gap:0;align-items:center;padding:8px 12px;background:var(--srf);border-bottom:1px solid var(--bd);overflow-x:auto;flex-shrink:0}
-.node-p{font-size:.65rem;font-weight:700;white-space:nowrap;padding:5px 10px;border-radius:6px;opacity:.35;transition:.3s;flex-shrink:0}
-.node-p.done{opacity:1}
-.node-p.n-entry{background:#1e40af;border:1px solid var(--bl);color:#bfdbfe}
-.node-p.n-scene_router{background:#4c1d95;border:1px solid var(--pu);color:#ddd6fe}
-.node-p.n-null{background:#1e293b;border:1px solid var(--bd);color:var(--mu)}
-.node-a{color:var(--mu);font-size:.65rem;flex-shrink:0;padding:0 1px;opacity:.35;transition:.3s}
-.node-a.lit{opacity:1;color:var(--ac)}
-/* Event cards */
-.ec{background:var(--srf);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin-bottom:8px;animation:fi .3s}
-.ec-h{display:flex;align-items:center;gap:6px;margin-bottom:6px}
-.ec-d{width:8px;height:8px;border-radius:50%}
-.ed-entry{background:var(--bl)}.ed-scene_router{background:var(--pu)}.ed-msg{background:var(--cy)}.ed-rs{background:var(--or)}.ed-inv{background:var(--gn)}.ed-fb{background:var(--gn)}.ed-sim{background:var(--yl)}.ed-score{background:var(--or)}.ed-resp{background:var(--gn)}
-.ec-n{font-weight:700;font-size:.75rem}.ec-st{font-size:.65rem;color:var(--mu);margin-left:auto}
-.kf{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
-.kf-b{font-size:.65rem;padding:2px 6px;border-radius:4px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.kb-sc{background:#3b1f6e;color:var(--pu)}.kb-cf{background:#1e3a5f;color:var(--ac)}.kb-in{background:#064e3b;color:var(--gn)}
-.kb-to{background:#164e63;color:var(--cy)}.kb-scr{background:#5c2d0a;color:var(--or)}.kb-rp{background:#14532d;color:var(--gn)}
-.kb-st{background:#1e3a5f;color:var(--ac)}.kb-df{background:#1e293b;color:var(--mu);border:1px solid var(--bd)}
-/* Tool cards */
-.tc{margin:6px 0;border:1px solid var(--bd);border-radius:6px;overflow:hidden}
-.tc-h{background:#0f172a;padding:4px 8px;font-size:.65rem;display:flex;justify-content:space-between;color:var(--mu)}
-.tc-b{padding:6px 8px;font-size:.62rem}.tc-b div{margin:2px 0;overflow:hidden;text-overflow:ellipsis}
+
+/* Stage badge */
+.stg{display:inline-block;font-size:.65rem;font-weight:700;padding:3px 8px;border-radius:4px;text-transform:uppercase}
+.stg-screen{background:#1e3a5f;color:var(--ac)}
+.stg-pre_interview{background:#5c2d0a;color:var(--yl)}
+.stg-interview{background:#5c2d0a;color:var(--or)}
+.stg-decide{background:#450a0a;color:var(--rd)}
+
+/* Turn cards */
+.tc{background:var(--srf);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin-bottom:8px;animation:fi .3s}
+.tc-h{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.tc-h .stg{margin-right:4px}
+.tc-skill{font-weight:700;font-size:.78rem;color:var(--tx)}
+.tc-outcome{font-size:.65rem;padding:2px 6px;border-radius:3px;font-weight:600}
+.tc-outcome.advance,.tc-outcome.pass{background:#064e3b;color:var(--gn)}
+.tc-outcome.stay{background:#1e3a5f;color:var(--ac)}
+.tc-outcome.fail{background:#450a0a;color:var(--rd)}
+.tc-arrow{color:var(--mu);font-size:.6rem}
+.tc-reply{font-size:.75rem;color:var(--mu);margin-top:4px;line-height:1.4;max-height:80px;overflow-y:auto}
+.tc-tools{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.tc-tool{font-size:.6rem;padding:2px 6px;border-radius:3px;background:#164e63;color:var(--cy);font-weight:600}
+
+/* Turn error */
+.tc-err{background:#450a0a;border-color:var(--rd)}
+
+/* Gate buttons */
+.gate{display:flex;gap:6px;margin-top:6px}
+.gate button{flex:1;padding:8px 12px;border:none;border-radius:6px;font-size:.75rem;font-weight:700;cursor:pointer;transition:.2s}
+.gate-offer{background:var(--gn);color:#0f172a}
+.gate-reject{background:var(--rd);color:#fff}
+.gate button:disabled{opacity:.4;cursor:not-allowed}
+
+/* Session info */
+.ses{background:var(--srf);border:1px solid var(--bd);border-radius:6px;padding:8px 10px;margin-bottom:8px;font-size:.7rem}
+.ses-row{display:flex;justify-content:space-between;margin:2px 0}
+.ses-lbl{color:var(--mu)}.ses-val{font-weight:600}
+.ses-pending{color:var(--yl);font-weight:700}
+
+/* Loading bar */
+.load-bar{height:3px;background:linear-gradient(90deg,var(--ac),var(--pu),var(--gn),var(--ac));background-size:200% 100%;animation:lbar 1.5s linear infinite;border-radius:2px;margin-bottom:8px}
+@keyframes lbar{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
 /* Test Bank */
 .tb-c{margin-bottom:6px}
 .tb-c summary{font-size:.75rem;font-weight:700;color:var(--ac);cursor:pointer;padding:4px 0}
@@ -64,8 +82,11 @@ body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-
 .tb-name{font-weight:700}.tb-prof{color:var(--mu);font-size:.65rem}
 .tb-detail{display:none;margin-top:4px;font-size:.65rem;line-height:1.6}
 .tb-detail.open{display:block}
-/* Responsive */
-@media(max-width:1024px){.app{grid-template-columns:1fr;grid-template-rows:1fr 1fr 1fr}}
+
+/* Toast */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--rd);color:#fff;padding:8px 16px;border-radius:8px;font-size:.75rem;font-weight:700;z-index:999;animation:fi .3s;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+
 ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:3px}
 </style>
 </head>
@@ -93,22 +114,37 @@ body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-
       </div>
       <div class="input-row">
         <input id="mi" type="text" placeholder="输入候选人消息..." autocomplete="off">
-        <button id="sb" onclick="send()" disabled style="background:var(--gn)">发送</button>
+        <button id="sb" onclick="send()" disabled>发送</button>
       </div>
     </div>
   </div>
 
-  <!-- CENTER: Trace -->
+  <!-- CENTER: Trace (v3: turn cards) -->
   <div class="panel" id="tracePanel">
     <div class="panel-h"><span>🔍</span><h2>Trace</h2><span style="font-size:.65rem;color:var(--mu);margin-left:auto" id="ts">等待输入</span></div>
-    <div class="node-bar" id="nb"></div>
     <div class="panel-body" id="el"></div>
   </div>
 
-  <!-- RIGHT: Test Bank -->
+  <!-- RIGHT: Test Bank + Session + Gate -->
   <div class="panel" id="tbPanel">
     <div class="panel-h"><span>📋</span><h2>Test Bank</h2></div>
     <div class="panel-body" id="tbBody">
+      <!-- Session view -->
+      <div class="ses" id="sesView" style="display:none">
+        <div class="ses-row"><span class="ses-lbl">Stage</span><span class="ses-val"><span id="sesStage" class="stg">—</span></span></div>
+        <div class="ses-row"><span class="ses-lbl">Scores</span><span class="ses-val" id="sesScores">—</span></div>
+        <div class="ses-row"><span class="ses-lbl">Pending</span><span class="ses-pending" id="sesPending">—</span></div>
+      </div>
+
+      <!-- Human Gate -->
+      <div id="gatePanel" style="display:none">
+        <div style="font-size:.7rem;font-weight:700;color:var(--yl);margin-bottom:6px">🚦 人工决策闸</div>
+        <div class="gate">
+          <button class="gate-offer" onclick="hrDecide('offer')">🟢 发 Offer</button>
+          <button class="gate-reject" onclick="hrDecide('reject')">🔴 发拒信</button>
+        </div>
+      </div>
+
       <details class="tb-c" open>
         <summary>👤 候选人 (<span id="tbc">16</span>)</summary>
         <div id="tbl"></div>
@@ -118,11 +154,11 @@ body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-
         <div id="jdl"></div>
       </details>
       <details class="tb-c" open>
-        <summary>🎤 面试 / 评分</summary>
+        <summary>🎤 面试模拟</summary>
         <div style="display:flex;gap:4px;margin:4px 0">
           <select id="ivType" style="flex:1;background:var(--bg);border:1px solid var(--bd);color:var(--tx);font-size:.65rem;border-radius:4px"><option value="tech">技术面</option><option value="hr">HR面</option></select>
-          <button onclick="genInterview()" style="font-size:.6rem;background:var(--yl);border:none;border-radius:4px;cursor:pointer">生成面试</button>
-          <button onclick="scoreInterview()" id="scoreBtn" disabled style="font-size:.6rem;background:var(--or);border:none;border-radius:4px;cursor:pointer">评分</button>
+          <button onclick="genInterview()" style="font-size:.6rem;background:var(--yl);border:none;border-radius:4px;cursor:pointer">生成记录</button>
+          <button onclick="completeInterview()" id="completeBtn" disabled style="font-size:.6rem;background:var(--or);border:none;border-radius:4px;cursor:pointer">提交评分</button>
         </div>
         <div id="ivRecord" style="font-size:.6rem;color:var(--mu)"></div>
         <div id="scoreCard"></div>
@@ -132,133 +168,356 @@ body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-
 </div>
 
 <script>
-const NODES=["entry","scene_router","message_workflow","resume_screen_workflow","interview_invite_workflow","resume_score","response"];
-const NL={entry:"Entry",scene_router:"SceneRouter",message_workflow:"消息",resume_screen_workflow:"简历筛选",interview_invite_workflow:"面试邀约",resume_score:"简历评分",response:"回复",ingest_record:"载入记录",interview_score:"面试评分",report:"评分报告"};
-let RUN_NODES=NODES.slice();
+// ── State ──
+let ws=null, isRunning=false, selCid="resume_01", sendTimer=null, reconnectTimer=null;
+let lastIid=null;
+const $d=document.getElementById("d"),$dl=document.getElementById("dl"),
+      $sb=document.getElementById("sb"),$mi=document.getElementById("mi"),
+      $cs=document.getElementById("cs"),$ts=document.getElementById("ts");
 
-let ws=null,isRunning=false,currentRun=[],selCid="resume_01";
-const $d=document.getElementById("d"),$dl=document.getElementById("dl"),$sb=document.getElementById("sb"),$mi=document.getElementById("mi"),$cs=document.getElementById("cs"),$ts=document.getElementById("ts");
+// ── Toast ──
+let toastTimer=null;
+function showToast(msg,ms=3000){
+  let t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t)}
+  t.textContent=msg;t.classList.add("show");if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove("show"),ms);
+}
 
-// Init
+// ── Stage display label ──
+const STAGE_CN={screen:"筛选",pre_interview:"待面试",interview:"面试",decide:"终局"};
+const OUTCOME_CN={stay:"保持",advance:"推进",pass:"通过",fail:"淘汰"};
+function stageBadge(s){return `<span class="stg stg-${s||'communicate'}">${STAGE_CN[s]||s||'?'}</span>`}
+
+// ── Init ──
+window.addEventListener("error",e=>{document.body.innerHTML+=`<div style="position:fixed;top:0;left:0;right:0;background:red;color:#fff;padding:8px;z-index:9999;font-size:12px;white-space:pre-wrap">JS ERROR: ${e.message} @ ${e.filename}:${e.lineno}:${e.colno}</div>`});
 (async()=>{
-  buildNodeBar();resetNodeBar();loadTestBank();loadCandidates();connect();
+  loadTestBankStatic(); loadCandidates(); connect();
   $mi.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 })();
 
-function buildNodeBar(){
-  let h="";RUN_NODES.forEach((n,i)=>{h+=`<div class="node-p n-null" id="p-${n}">${NL[n]||n}</div>`;if(i<RUN_NODES.length-1)h+=`<span class="node-a" id="a-${i}">→</span>`});
-  document.getElementById("nb").innerHTML=h;
-}
-function resetNodeBar(){RUN_NODES.forEach(n=>{let e=document.getElementById("p-"+n);if(e)e.className="node-p n-null"})}
-function markDone(n,i){document.getElementById("p-"+n).classList.add("done");for(let j=0;j<i;j++)document.getElementById("a-"+j).classList.add("lit")}
-
 async function loadCandidates(){
-  try{let r=await fetch("/api/candidates");let cs=await r.json();cs.forEach(c=>$cs.innerHTML+=`<option value="${c.id}">${c.name} - ${c.profile?.slice(0,20)||""}</option>`)}catch(e){}
+  try{let r=await fetch("/api/candidates");let cs=await r.json();
+  $cs.innerHTML="";cs.forEach(c=>$cs.innerHTML+=`<option value="${c.id}">${c.name} - ${c.profile?.slice(0,20)||""}</option>`)}catch(e){}
 }
-async function loadTestBank(){
+
+// M2: Split into static load (once) + badge refresh (per-turn)
+async function loadTestBankStatic(){
   try{
     let rc=await fetch("/api/candidates"),rj=await fetch("/api/jds");
     let cs=await rc.json(),js=await rj.json();
     document.getElementById("tbc").textContent=cs.length;
     document.getElementById("tbj").textContent=js.length;
-    let presets={'👋 打招呼':m=>`您好，我对${m.name||'贵司'}的岗位很感兴趣，想了解一下`,'📝 自我介绍':m=>`您好，我是${m.name||'候选人'}，之前在做${m.profile?.split('—')[0]||'相关方向'}，看到招聘信息很感兴趣`,'📎 发送简历':m=>`您好，这是我的简历。我毕业于${m.edu||'某大学'}，有${m.exp||'数年'}工作经验，掌握${m.skills||'相关'}技术`,'💰 问薪资':m=>`请问岗位薪资范围和福利怎么样？`,'📅 确认面试':m=>`好的，面试时间我可以参加，请发正式邀请`,'❓ 问详情':m=>`请问工作时间怎样？五险一金什么基数？团建多吗？`};
-    let ch="";cs.forEach(c=>{let edu=c.skills&&c.skills[0]||'';fetch('/api/candidates/'+c.id).then(r=>r.json()).then(d=>{let dd=d.resume?.parsed||{};let ee=dd.education?.[0]?.school||'';let ex=dd.experience?.[0]?.company||'';let sk=(dd.skills||[]).slice(0,3).map(s=>s.name||s).join('、');let el=document.getElementById('btns-'+c.id);if(el)el.innerHTML=Object.entries(presets).map(([k,f])=>`<button onclick="event.stopPropagation();pickCandidate('${c.id}');fillInput(${JSON.stringify(f({name:c.name,edu:ee,exp:ex,skills:sk}).replace(/"/g,'&quot;'))})" style="padding:2px 6px;font-size:.6rem;background:var(--srf);border:1px solid var(--bd);color:var(--ac);border-radius:3px;cursor:pointer">${k}</button>`).join("")});
-    ch+=`<div class="tb-item"><div class="tb-name" onclick="pickCandidate('${c.id}')">${c.name}</div><div class="tb-prof">${c.profile?.slice(0,40)||""}</div><div style="font-size:.6rem;color:var(--mu)">Skills: ${(c.skills||[]).slice(0,5).join(", ")} | Resume: ${c.has_resume?"✅":"❌"}</div><div style="font-size:.6rem;color:var(--ac)" id="stg-${c.id}">⏳</div><div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px" id="btns-${c.id}">⏳</div></div>`});
+    let presets={
+      '打招呼':m=>`您好，我对${m.name||'贵司'}的岗位很感兴趣，想了解一下`,
+      '自我介绍':m=>`您好，我是${m.name||'候选人'}，之前在做${m.profile?.split('—')[0]||'相关方向'}，看到招聘信息很感兴趣`,
+      '发送简历':m=>`您好，这是我的简历。我毕业于${m.edu||'某大学'}，有${m.exp||'数年'}工作经验，掌握${m.skills||'相关'}技术`,
+      '问薪资':m=>`请问岗位薪资范围和福利怎么样？`,
+      '确认面试':m=>`好的，面试时间我可以参加，请发正式邀请`,
+      '问详情':m=>`请问工作时间怎样？五险一金什么基数？团建多吗？`
+    };
+    let ch="";cs.forEach(c=>{
+      fetch('/api/candidates/'+c.id).then(r=>r.json()).then(d=>{
+        let dd=d.resume?.parsed||{};
+        let ee=dd.education?.[0]?.school||'';
+        let ex=dd.experience?.[0]?.company||'';
+        let sk=(dd.skills||[]).slice(0,3).map(s=>s.name||s).join('、');
+        let el=document.getElementById('btns-'+c.id);
+        if(el)el.innerHTML=Object.entries(presets).map(([k,f])=>`<button onclick="event.stopPropagation();pickCandidate('${c.id}');fillInput(${JSON.stringify(f({name:c.name,edu:ee,exp:ex,skills:sk}).replace(/"/g,'&quot;'))})" style="padding:2px 6px;font-size:.6rem;background:var(--srf);border:1px solid var(--bd);color:var(--ac);border-radius:3px;cursor:pointer">${k}</button>`).join("");
+      });
+      ch+=`<div class="tb-item" id="tbi-${c.id}"><div class="tb-name" onclick="pickCandidate('${c.id}')">${c.name}</div><div class="tb-prof">${c.profile?.slice(0,40)||""}</div><div style="font-size:.6rem;color:var(--mu)">Skills: ${(c.skills||[]).slice(0,5).join(", ")} | Resume: ${c.has_resume?"✅":"❌"}</div><div style="font-size:.6rem;color:var(--ac)" id="stg-${c.id}">⏳</div><div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px" id="btns-${c.id}">⏳</div></div>`;
+    });
     document.getElementById("tbl").innerHTML=ch;
     let jh="";js.forEach(j=>jh+=`<div class="tb-item" style="font-size:.65rem"><b>${j.title}</b><br><span style="color:var(--mu)">${j.department} | ${j.salary_range?.min||"?"}-${j.salary_range?.max||"?"}K</span></div>`);
     document.getElementById("jdl").innerHTML=jh;
-    cs.forEach(c=>fetch('/api/candidates/'+c.id+'/pipeline').then(r=>r.json()).then(p=>{let el=document.getElementById('stg-'+c.id);if(!el)return;let sc=Object.entries(p.scores||{}).map(([k,v])=>k.split('_')[0]+':'+(v.score||'?')).join(' ');el.innerHTML='['+p.stage+'] '+sc;if(p.stage==='offer_pending'||p.stage==='eliminated')el.innerHTML+=' <b style="color:var(--yl)">⟶ 需HR决策('+(p.stage==='offer_pending'?'发offer':'发拒信')+')</b>';}).catch(()=>{}));
+    // Initial badge load
+    refreshStageBadges(cs);
   }catch(e){console.error("TestBank load failed",e)}
 }
-function pickCandidate(cid){selCid=cid;$cs.value=cid;connect();document.querySelectorAll(".tb-item").forEach(e=>e.classList.remove("sel"));event.target.closest(".tb-item").classList.add("sel")}
 
-function connect(){
-  if(ws)ws.close();
-  ws=new WebSocket(`${location.protocol==="https:"?"wss:":"ws:"}//${location.host}/ws/chat/${selCid}`);
-  ws.onopen=()=>{$d.className="conn-dot on";$dl.textContent="已连接";$sb.disabled=false};
-  ws.onclose=()=>{$d.className="conn-dot off";$dl.textContent="断开,5s重连";$sb.disabled=true;setTimeout(connect,5000)};
-  ws.onmessage=e=>handle(JSON.parse(e.data));
+// M2: Lightweight badge refresh — only fetches session data per candidate
+async function refreshStageBadges(cs){
+  if(!cs)try{cs=(await (await fetch("/api/candidates")).json())}catch(e){return}
+  cs.forEach(c=>fetch('/api/candidates/'+c.id+'/session').then(r=>r.json()).then(s=>{
+    let el=document.getElementById('stg-'+c.id);if(!el)return;
+    let sc=s.scores&&Object.keys(s.scores).length?Object.entries(s.scores).map(([k,v])=>k.split('_')[0]+':'+(v.score||v)).join(' '):'—';
+    el.innerHTML='['+STAGE_CN[s.current_stage||'?']+'] '+sc;
+    if(s.pending==='hr_decision')el.innerHTML+=' <b style="color:var(--yl)">⟶ 需HR决策</b>';
+  }).catch(()=>{}));
 }
 
+// C2: Per-candidate session isolation
+const perCid={};
+function _saveCurrentView(){
+  if(!selCid)return;
+  perCid[selCid]={
+    chatHtml:document.getElementById("chatBody").innerHTML,
+    traceHtml:document.getElementById("el").innerHTML,
+  };
+}
+async function _restoreView(cid){
+  let c=perCid[cid];
+  if(c){
+    document.getElementById("chatBody").innerHTML=c.chatHtml;
+    document.getElementById("el").innerHTML=c.traceHtml;
+  }else{
+    document.getElementById("el").innerHTML="";
+    try{
+      let r=await fetch(`/api/candidates/${cid}/conversation`);
+      let d=await r.json();
+      let msgs=d.messages||[];
+      if(msgs.length){
+        let h=msgs.map(m=>{let role=m.role==="hr"?"hr":"ag";return`<div class="chat-msg ${role}"><div class="chat-bub">${esc(m.content)}</div></div>`}).join("");
+        document.getElementById("chatBody").innerHTML=h;
+      }else{
+        document.getElementById("chatBody").innerHTML='<div style="text-align:center;color:var(--mu);padding:40px 20px"><div style="font-size:2.5rem">🤖</div><div style="font-size:.8rem;margin-top:8px">选择候选人，输入消息</div></div>';
+      }
+    }catch(e){
+      document.getElementById("chatBody").innerHTML='<div style="text-align:center;color:var(--mu);padding:40px 20px"><div style="font-size:2.5rem">🤖</div><div style="font-size:.8rem;margin-top:8px">选择候选人，输入消息</div></div>';
+    }
+  }
+}
+async function pickCandidate(cid){
+  if(selCid!==cid)_saveCurrentView();
+  selCid=cid;$cs.value=cid;
+  await _restoreView(cid);
+  connect();
+  document.querySelectorAll(".tb-item").forEach(e=>e.classList.remove("sel"));
+  let el=document.getElementById("tbi-"+cid);if(el)el.classList.add("sel");
+  refreshSession();
+}
+
+function connect(){
+  if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}
+  if(ws){ws.onclose=null;ws.close()}
+  ws=new WebSocket(`${location.protocol==="https:"?"wss:":"ws:"}//${location.host}/ws/chat/${selCid}`);
+  ws.onopen=()=>{$d.className="conn-dot on";$dl.textContent="已连接";$sb.disabled=false;refreshSession()};
+  ws.onclose=()=>{$d.className="conn-dot off";$dl.textContent="断开,5s重连";$sb.disabled=true;reconnectTimer=setTimeout(connect,5000)};
+  // L3: JSON.parse protection
+  ws.onmessage=e=>{try{handle(JSON.parse(e.data))}catch(ex){console.error("WS parse error",ex)}};
+}
+
+function _clearSendTimer(){
+  if(sendTimer){clearTimeout(sendTimer);sendTimer=null}
+}
+
+// M3: Added default case for unknown event types
 function handle(ev){
   switch(ev.type){
-    case"hr_echo":addChat(ev.role==="candidate"?"ag":"hr",ev.content);document.getElementById("el").innerHTML="";currentRun=[];resetNodeBar();$ts.textContent="运行中...";addLoading();break;
-    case"resume_sent":addChat("ag","📎 简历已发送 (从题库提取)");break;
-    case"run_start": if(Array.isArray(ev.nodes)&&ev.nodes.length){RUN_NODES=ev.nodes;buildNodeBar();resetNodeBar();} break;
-    case"node_done":
-      let idx=RUN_NODES.indexOf(ev.node);if(idx>=0)markDone(ev.node,idx);
-      currentRun.push(ev);addEvent(ev);$ts.textContent=`${NL[ev.node]||ev.node} · ${ev.duration_ms}ms`;break;
-    case"tool_call_done":addToolCard(ev);break;
-    case"run_done":removeLoading();let le=currentRun[currentRun.length-1];addChat("hr",le?.state?.pending_response||"完成");addSummary(ev);$ts.textContent=`✅ ${ev.total_steps}步 · ${ev.duration_ms}ms`;isRunning=false;$sb.disabled=false;$d.className="conn-dot on";break;
-    case"error":removeLoading();addError({error:ev.message,node:"?"});isRunning=false;$sb.disabled=false;break;
-    case"run_error":removeLoading();addError(ev);$ts.textContent="❌";isRunning=false;$sb.disabled=false;break;
+    case"hr_echo":
+      addChat(ev.role==="candidate"?"ag":"hr",ev.content);
+      break;
+    case"turn_start":
+      _clearSendTimer();
+      $ts.textContent=`▶ ${STAGE_CN[ev.stage]||ev.stage} · ${ev.event_type||''}`;
+      addLoading();
+      break;
+    case"turn_done":
+      _clearSendTimer();
+      removeLoading();
+      addChat("hr",ev.reply||"(无回复)");
+      addTurnCard(ev);
+      $ts.textContent=`✅ ${STAGE_CN[ev.stage]||ev.stage}`;
+      isRunning=false;$sb.disabled=false;$d.className="conn-dot on";
+      refreshSession();
+      break;
+    case"turn_error":
+      _clearSendTimer();
+      removeLoading();
+      addError(ev);
+      $ts.textContent="❌ 错误";
+      isRunning=false;$sb.disabled=false;$d.className="conn-dot on";
+      break;
+    case"error":
+      _clearSendTimer();
+      removeLoading();
+      addError(ev);
+      isRunning=false;$sb.disabled=false;
+      break;
+    default:
+      console.warn("未知WS事件",ev.type);
   }
 }
 
-function addChat(r,t){let d=document.createElement("div");d.className=`chat-msg ${r==="hr"?"hr":"ag"}`;d.innerHTML=`<div class="chat-bub">${esc(t)}</div>`;document.getElementById("chatBody").appendChild(d);let cb=document.getElementById("chatBody");cb.scrollTop=cb.scrollHeight}
-function addLoading(){let d=document.createElement("div");d.className="chat-msg hr";d.id="lb";d.innerHTML=`<div class="chat-bub" style="border-style:dashed">⏳ Agent 思考中...</div>`;document.getElementById("chatBody").appendChild(d)}
-function removeLoading(){let e=document.getElementById("lb");if(e)e.remove()}
-
-function addEvent(ev){
-  let kf=ev.key_fields||{},badges="";
-  if(kf.detected_scene)badges+=`<span class="kf-b kb-sc">${kf.detected_scene}</span>`;
-  if(kf.scene_confidence!=null)badges+=`<span class="kf-b kb-cf">${Math.round(kf.scene_confidence*100)}%</span>`;
-  if(kf.intent)badges+=`<span class="kf-b kb-in">${kf.intent}</span>`;
-  if(kf.tools_called?.length)badges+=`<span class="kf-b kb-to">${kf.tools_called.join(", ")}</span>`;
-  if(kf.scores&&Object.keys(kf.scores).length)badges+=`<span class="kf-b kb-scr">${Object.entries(kf.scores).map(([k,v])=>`${k}=${v.score||v}`).join(", ")}</span>`;
-  if(kf.pending_response)badges+=`<span class="kf-b kb-rp">${kf.pending_response.slice(0,50)}...</span>`;
-  if(kf.has_resume!=null)badges+=`<span class="kf-b kb-st">resume: ${kf.has_resume?"✅":"❌"}</span>`;
-  if(kf.stage_changed)badges+=`<span class="kf-b kb-st">→${kf.stage_changed}</span>`;
-
-  let nc="n-null";["entry","scene_router"].includes(ev.node)?nc="ed-entry":ev.node.includes("score")?nc="ed-score":ev.node.includes("response")?nc="ed-resp":nc="ed-msg";
-  let d=document.createElement("div");d.className="ec";d.innerHTML=`<div class="ec-h"><span class="ec-d ${nc}"></span><span class="ec-n">${NL[ev.node]||ev.node}</span><span style="font-size:.65rem;color:var(--mu)">${ev.duration_ms}ms</span><span class="ec-st">#${ev.step+1}</span></div>${badges?`<div class="kf">${badges}</div>`:""}`;
-  document.getElementById("el").appendChild(d);document.getElementById("el").scrollTop=document.getElementById("el").scrollHeight;
+// ── Chat ──
+function addChat(r,t){
+  let d=document.createElement("div");d.className=`chat-msg ${r==="hr"?"hr":"ag"}`;
+  d.innerHTML=`<div class="chat-bub">${esc(t)}</div>`;
+  document.getElementById("chatBody").appendChild(d);
+  let cb=document.getElementById("chatBody");cb.scrollTop=cb.scrollHeight;
+}
+function addLoading(){
+  let d=document.createElement("div");d.className="chat-msg hr";d.id="lb";
+  d.innerHTML=`<div class="chat-bub" style="border-style:dashed">⏳ Agent 思考中...</div>`;
+  document.getElementById("chatBody").appendChild(d);
+  let bar=document.createElement("div");bar.className="load-bar";bar.id="ldbar";
+  document.getElementById("el").appendChild(bar);
+}
+function removeLoading(){
+  let e=document.getElementById("lb");if(e)e.remove();
+  let b=document.getElementById("ldbar");if(b)b.remove();
 }
 
-function addToolCard(ev){
-  let d=document.createElement("div");d.className="tc";d.innerHTML=`<div class="tc-h"><span>🔧 ${ev.tool_name}</span></div><div class="tc-b"><div>📤 ${JSON.stringify(ev.result||{}).slice(0,200)}</div></div>`;
-  document.getElementById("el").appendChild(d);document.getElementById("el").scrollTop=document.getElementById("el").scrollHeight;
+function _fmtArgs(a){if(!a||!Object.keys(a).length)return'';return Object.entries(a).map(([k,v])=>`<span style="color:var(--mu)">${esc(k)}:</span> <b>${esc(typeof v==='string'?v:JSON.stringify(v))}</b>`).join(' ')}
+function addTurnCard(ev){
+  let prior=ev.prior_stage||'';
+  let stage=ev.stage||'?';
+  let skill=ev.skill||'?';
+  let outcome=ev.outcome||'stay';
+  let arrow=prior&&prior!==stage?`<span class="tc-arrow">→ ${stageBadge(stage)}</span>`:'';
+
+  // Build detailed tool call trace
+  let toolsHtml='';
+  let tcs=ev.tool_calls||[];
+  if(tcs.length){
+    toolsHtml='<div class="tc-tools" style="flex-direction:column;gap:3px;margin-bottom:6px">';
+    tcs.forEach(t=>{
+      let name=typeof t==='string'?t:t.name||'?';
+      let args=typeof t==='string'?'':_fmtArgs(t.arguments);
+      let status=t.result_status||'';
+      let summary=t.result_summary||'';
+      let icon=status==='error'?'❌':'✅';
+      toolsHtml+=`<div style="font-size:.65rem;padding:4px 6px;background:#0f172a;border-radius:4px;border-left:3px solid var(--cy)">
+        <div style="display:flex;gap:6px;align-items:center"><span class="tc-tool">🔧 ${esc(name)}</span>${args?`<span style="font-size:.6rem;color:var(--mu)">📥 ${args}</span>`:''}</div>
+        ${summary?`<div style="font-size:.6rem;color:var(--mu);margin-top:2px">${icon} ${esc(summary)}</div>`:''}
+      </div>`;
+    });
+    toolsHtml+='</div>';
+  }
+
+  let d=document.createElement("div");d.className="tc";
+  d.innerHTML=`
+    <div class="tc-h">
+      ${stageBadge(prior||stage)}
+      <span class="tc-skill">${skill}</span>
+      ${arrow}
+      <span class="tc-outcome ${outcome}">${OUTCOME_CN[outcome]||outcome}</span>
+    </div>
+    ${toolsHtml}
+    ${ev.reply?`<div class="tc-reply">💬 ${esc(ev.reply).slice(0,500)}</div>`:''}
+  `;
+  document.getElementById("el").appendChild(d);
+  document.getElementById("el").scrollTop=document.getElementById("el").scrollHeight;
 }
 
-function addSummary(ev){
-  let d=document.createElement("div");d.className="ec";d.style.borderColor="var(--ac)";d.innerHTML=`<h4 style="margin:0 0 4px;color:var(--ac);font-size:.8rem">✅ 完成</h4><div style="font-size:.7rem">${ev.total_steps}步 · ${ev.duration_ms}ms</div>`;
+function addError(ev){
+  let d=document.createElement("div");d.className="tc tc-err";
+  d.innerHTML=`<h4 style="color:var(--rd);font-size:.75rem;margin:0 0 4px">❌ 错误</h4><pre style="font-size:.6rem;color:#fca5a5;white-space:pre-wrap">${esc(ev.error||ev.message||'')}</pre>`;
   document.getElementById("el").appendChild(d);
 }
-function addError(ev){let d=document.createElement("div");d.className="ec";d.style.background="#450a0a";d.style.borderColor="var(--rd)";d.innerHTML=`<h4 style="color:var(--rd);font-size:.75rem">❌ ${ev.node||"?"}</h4><pre style="font-size:.6rem;color:#fca5a5;white-space:pre-wrap">${esc(ev.error||"")}</pre>`;document.getElementById("el").appendChild(d)}
 
+// ── Session + Gate ──
+async function refreshSession(){
+  try{
+    let r=await fetch('/api/candidates/'+selCid+'/session');
+    let s=await r.json();
+    document.getElementById("sesView").style.display="block";
+    document.getElementById("sesStage").textContent=STAGE_CN[s.current_stage]||s.current_stage||'?';
+    document.getElementById("sesStage").className='stg stg-'+(s.current_stage||'communicate');
+    let sc=s.scores&&Object.keys(s.scores).length?Object.entries(s.scores).map(([k,v])=>k.split('_')[0]+':'+(v.score||v)).join(' '):'—';
+    document.getElementById("sesScores").textContent=sc;
+    document.getElementById("sesPending").textContent=s.pending||'—';
+
+    // Show/hide gate
+    let gp=document.getElementById("gatePanel");
+    if(s.pending==='hr_decision'){gp.style.display='block'}
+    else{gp.style.display='none'}
+
+    // M2: Lightweight badge refresh — no full TestBank reload
+    refreshStageBadges();
+  }catch(e){}
+}
+
+// ── Actions ──
 function send(){
-  if(isRunning||!ws||ws.readyState!==1)return;
+  if(isRunning)return;
+  // M5: Toast when disconnected instead of silent drop
+  if(!ws||ws.readyState!==1){showToast("连接已断开，正在重连...");return}
   let c=$mi.value.trim();if(!c)return;
   doSend(c);$mi.value="";
 }
+
+// H1: sendResume with 15s timeout protection
 function sendResume(){
   if(isRunning||!ws||ws.readyState!==1)return;
   isRunning=true;$sb.disabled=true;$d.className="conn-dot bsy";$dl.textContent="发送简历中...";
+  sendTimer=setTimeout(()=>{if(isRunning){isRunning=false;$sb.disabled=false;$d.className="conn-dot off";$dl.textContent="超时";showToast("发送简历超时，请重试")}},15000);
   ws.send(JSON.stringify({type:"send_resume"}));
 }
+
 function fillInput(msg){$mi.value=msg;$mi.focus()}
 function doSend(content){
   isRunning=true;$sb.disabled=true;$d.className="conn-dot bsy";$dl.textContent="运行中";
   ws.send(JSON.stringify({type:"hr_input",content}));
 }
-let lastIid=null;
+
+// ── Interview ──
+
+// L1: genInterview error handling
 async function genInterview(){
-  let t=document.getElementById("ivType").value;
-  let r=await fetch(`/api/candidates/${selCid}/mock-interview`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({interview_type:t})});
-  let d=await r.json();lastIid=d.interview_id;
-  document.getElementById("ivRecord").innerHTML=`📄 ${d.interview_id} · ${d.record.transcript.length} 轮<br>`+d.record.transcript.map(m=>`<b>${m.role==='assistant'?'面试官':'候选人'}:</b> ${esc(m.content)}`).join("<br>");
-  document.getElementById("scoreBtn").disabled=false;
+  try{
+    let t=document.getElementById("ivType").value;
+    let r=await fetch(`/api/candidates/${selCid}/mock-interview`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({interview_type:t})});
+    if(!r.ok)throw new Error(`HTTP ${r.status}`);
+    let d=await r.json();lastIid=d.interview_id;
+    document.getElementById("ivRecord").innerHTML=`📄 ${d.interview_id} · ${d.record.transcript.length} 轮<br>`+d.record.transcript.map(m=>`<b>${m.role==='assistant'?'面试官':'候选人'}:</b> ${esc(m.content)}`).join("<br>");
+    document.getElementById("completeBtn").disabled=false;
+  }catch(e){
+    document.getElementById("ivRecord").innerHTML=`<span style="color:var(--rd)">❌ 生成面试记录失败: ${esc(e.message)}</span>`;
+    console.error("genInterview",e);
+  }
 }
-async function scoreInterview(){
+
+// H3: completeInterview error handling
+async function completeInterview(){
   if(!lastIid)return;
-  document.getElementById("el").innerHTML="";RUN_NODES=["ingest_record","interview_score","report"];buildNodeBar();resetNodeBar();
-  let r=await fetch(`/api/interviews/${lastIid}/score`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({candidate_id:selCid})});
-  let d=await r.json();
-  (d.events||[]).forEach(ev=>{if(ev.type==="node_done"){let i=RUN_NODES.indexOf(ev.node);if(i>=0)markDone(ev.node,i);addEvent(ev);}});
-  let pass=d.verdict==="pass";
-  document.getElementById("scoreCard").innerHTML=`<div class="ec" style="border-color:${pass?'var(--gn)':'var(--rd)'}"><b>${pass?'✅ 通过':'❌ 未通过'}</b><pre style="white-space:pre-wrap;font-size:.62rem">${esc(d.report||'')}</pre></div>`;
-  loadTestBank();
+  document.getElementById("completeBtn").disabled=true;
+  try{
+    let r=await fetch(`/api/candidates/${selCid}/interview-complete`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({})});
+    if(!r.ok){let msg=r.status===400?(await r.json()).detail||"请求错误":"服务器错误";throw new Error(msg)}
+    let d=await r.json();
+    document.getElementById("scoreCard").innerHTML=`
+      <div class="tc" style="margin-top:6px">
+        <div class="tc-h">${stageBadge(d.current_stage)} <span class="tc-skill">${d.skill||'interview'}</span> <span class="tc-outcome ${d.outcome||'stay'}">${OUTCOME_CN[d.outcome]||d.outcome}</span></div>
+        ${d.tool_calls?.length?`<div class="tc-tools">${d.tool_calls.map(t=>`<span class="tc-tool">🔧 ${t}</span>`).join('')}</div>`:''}
+        <div class="tc-reply">${esc(d.reply||'')}</div>
+      </div>`;
+    refreshSession();
+  }catch(e){
+    document.getElementById("completeBtn").disabled=false;
+    showToast("提交面试评分失败: "+esc(e.message));
+    console.error("completeInterview",e);
+  }
 }
+
+// ── Human Gate ──
+
+// M4: hrDecide error handling
+async function hrDecide(decision){
+  try{
+    let r=await fetch(`/api/candidates/${selCid}/decision`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision})});
+    if(!r.ok){let msg=r.status===400?(await r.json()).detail||"请求错误":"服务器错误";throw new Error(msg)}
+    let d=await r.json();
+    let tools=(d.tool_calls||[]).map(t=>`<span class="tc-tool">🔧 ${t}</span>`).join('');
+    let card=document.createElement("div");card.className="tc";
+    card.innerHTML=`
+      <div class="tc-h">
+        ${stageBadge(d.current_stage)}
+        <span class="tc-skill">${d.skill||'decide'}</span>
+        <span class="tc-outcome ${d.outcome||'stay'}">${OUTCOME_CN[d.outcome]||d.outcome}</span>
+      </div>
+      ${tools?`<div class="tc-tools">${tools}</div>`:''}
+      <div class="tc-reply">${decision==='offer'?'📬':'📭'} ${esc(d.reply||'').slice(0,300)}</div>
+    `;
+    document.getElementById("el").appendChild(card);
+    document.getElementById("el").scrollTop=document.getElementById("el").scrollHeight;
+    if(d.reply)addChat("hr",d.reply);
+    refreshSession();
+  }catch(e){
+    showToast("决策提交失败: "+esc(e.message));
+    console.error("hrDecide",e);
+  }
+}
+
 function esc(s){let d=document.createElement("div");d.textContent=s;return d.innerHTML}
 </script>
 </body>
