@@ -11,8 +11,8 @@ import yaml
 SKILLS_ROOT = Path(__file__).parent
 # Deterministic stage → skill mapping (skill dirs are named by stage).
 STAGE_SKILL_MAP = {
-    "communicate": "communicate",
     "screen": "screen",
+    "pre_interview": "pre_interview",
     "interview": "interview",
     "decide": "decide",
 }

@@ -22,11 +22,11 @@ def test_name_must_match_dir(tmp_path):
 
 
 def test_registry_loads_by_stage(tmp_path):
-    for n in ("communicate", "screen"):
+    for n in ("screen", "pre_interview"):
         d = tmp_path / n; d.mkdir()
         (d / "SKILL.md").write_text(f"---\nname: {n}\ndescription: x\n---\nb\n", encoding="utf-8")
     reg = SkillRegistry(root=tmp_path,
-                        stage_skill_map={"communicate": "communicate", "screen": "screen"})
+                        stage_skill_map={"screen": "screen", "pre_interview": "pre_interview"})
     assert reg.for_stage("screen").name == "screen"
 
 
@@ -39,8 +39,10 @@ def test_shared_references_loaded():
 def test_real_skills_parse_by_stage():
     from skills.loader import default_registry
     reg = default_registry()
-    for stage in ("communicate", "screen", "interview", "decide"):
+    for stage in ("screen", "pre_interview", "interview", "decide"):
         assert reg.for_stage(stage).name == stage
-    assert reg.for_stage("screen").allowed_tools == ["get_candidate_resume", "match_jd"]
+    assert reg.for_stage("screen").allowed_tools == ["send_message", "get_candidate_resume", "match_jd"]
+    assert reg.for_stage("pre_interview").allowed_tools == ["send_message", "schedule_interview", "get_conversation_history"]
+    assert reg.for_stage("interview").allowed_tools == ["send_message", "get_candidate_resume", "save_score"]
     assert reg.for_stage("decide").allowed_tools == []   # human gate: no send tools by default
 
