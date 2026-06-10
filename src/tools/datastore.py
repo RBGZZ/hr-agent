@@ -80,8 +80,19 @@ class CandidateStore:
         c = self._candidates.get(cid)
         if not c:
             return {"resume_text": "", "parsed": {"education": [], "experience": [], "skills": []}}
+        # Build a descriptive resume_text so the LLM sees content immediately
+        name = c["basic"]["name"]
+        edu = c.get("education", [])
+        exp = c.get("experience", [])
+        skills = c.get("skills", [])
+        edu_str = ", ".join(f'{e.get("school","")}{e.get("degree","")}{e.get("major","")}' for e in edu[:1])
+        exp_str = ", ".join(f'{e.get("company","")}{e.get("title","")}' for e in exp[:2])
+        skill_str = "、".join(s.get("name", "") for s in skills[:5])
+        resume_text = f"{name}：{edu_str}。{exp_str}。技能：{skill_str}"
+        if not edu_str and not exp_str:
+            resume_text = f"{name}的简历"
         return {
-            "resume_text": f"{c['basic']['name']}的简历",
+            "resume_text": resume_text,
             "parsed": {
                 "education": c.get("education", []),
                 "experience": c.get("experience", []),
