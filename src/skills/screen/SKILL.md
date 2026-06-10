@@ -2,6 +2,7 @@
 name: screen
 description: Combined communicate + screening — greets, answers FAQ, requests resume, scores against JD, and notifies the candidate. Used while the session stage is "screen".
 allowed-tools: [send_message, get_candidate_resume, match_jd]
+required-tools: [get_candidate_resume, match_jd]
 ---
 # Screen（筛选 + 沟通）
 

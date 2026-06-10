@@ -2,6 +2,7 @@
 name: pre_interview
 description: Coordinates interview scheduling between screening and the actual interview — proactively notifies the candidate, suggests a time slot, schedules it, and confirms. Used while the session stage is "pre_interview".
 allowed-tools: [send_message, schedule_interview, get_conversation_history]
+required-tools: [schedule_interview]
 ---
 # Pre-Interview（待面试 · 面试协调）
 

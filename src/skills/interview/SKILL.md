@@ -2,6 +2,7 @@
 name: interview
 description: Agent-led autonomous interview — proactively starts, reviews resume, asks targeted questions, scores responses, and notifies the candidate of the result. Used while the session stage is "interview".
 allowed-tools: [send_message, get_candidate_resume, save_score]
+required-tools: [get_candidate_resume, send_message:3, save_score]
 ---
 # Interview（Agent 自主面试）
 

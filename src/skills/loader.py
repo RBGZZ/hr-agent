@@ -23,6 +23,7 @@ class Skill:
     name: str
     description: str
     allowed_tools: list[str] = field(default_factory=list)
+    required_tools: dict = field(default_factory=dict)
     body: str = ""
     dir: Path = None
 
@@ -39,10 +40,19 @@ def parse_skill(d: Path) -> Skill:
     name = meta.get("name")
     if name != d.name:
         raise ValueError(f"skill name {name!r} must match dir name {d.name!r}")
+    raw_required = meta.get("required-tools") or []
+    required_tools = {}
+    for item in raw_required:
+        if ":" in item:
+            tool_name, count = item.split(":", 1)
+            required_tools[tool_name.strip()] = int(count)
+        else:
+            required_tools[item.strip()] = 1
     return Skill(
         name=name,
         description=meta.get("description", ""),
         allowed_tools=meta.get("allowed-tools") or [],
+        required_tools=required_tools,
         body=parts[2].strip(),
         dir=d,
     )
