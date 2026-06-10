@@ -53,6 +53,7 @@ class Agent:
                 "name": state.profile.get("name", ""),
                 "current_stage": state.current_stage,
             },
+            "jd_info": state.profile.get("jd", {}),
             "conversation": conv_text,
             "refs": self.skills.shared_references(),
         }

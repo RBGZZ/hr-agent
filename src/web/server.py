@@ -111,10 +111,14 @@ async def _run_single(cid: str, event: Event):
                     new_state.conversation.append(entry)
                     mem_store.append_memory(state.candidate_id, entry)
 
-        # L2: Sync profile name from CandidateStore
+        # L2: Sync profile from CandidateStore on first turn
         if not new_state.profile.get("name"):
             cinfo = get_store().get_candidate(state.candidate_id)
             new_state.profile["name"] = cinfo.get("name", "")
+        if not new_state.profile.get("jd"):
+            jd = get_store().get_target_jd(state.candidate_id)
+            if jd:
+                new_state.profile["jd"] = jd
 
         # Sync scores from CandidateStore → SessionState for persistence
         scores = get_store().get_scores(state.candidate_id)

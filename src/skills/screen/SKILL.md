@@ -18,7 +18,7 @@ required-tools: [get_candidate_resume, match_jd]
 
 ### 候选人发了简历 / has_resume 为 true
 1. **必须先调用 `get_candidate_resume`** 获取完整简历
-2. **必须调用 `match_jd`** 计算与岗位（jd_id="jd_01"）的匹配度
+2. **必须调用 `match_jd`** 计算与岗位的匹配度。`jd_id` 从上下文 `jd_info.id` 获取，`resume_id` 即 `candidate_info` 中的 candidate_id
 3. **必须调用 `send_message`** 将结果告知候选人：
    - 匹配分 ≥ 60 → 恭喜通过，将进入面试环节
    - 匹配分 < 60 → 匹配度不足，HR 会进一步跟进
