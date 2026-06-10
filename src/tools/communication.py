@@ -1,14 +1,13 @@
 """Communication tools — @tool decorator registration."""
 from tools import tool
 from tools.base import ToolResult
-from tools.datastore import get_store
 
 
-@tool(name="send_message", description="发送消息 (含候选人自动回复模拟)", tags=["comm", "write"])
+@tool(name="send_message", description="发送消息给候选人", tags=["comm", "write"])
 async def send_message(candidate_id: str, content: str) -> ToolResult:
-    store = get_store()
-    result = store.send_message(candidate_id, content)
-    return ToolResult.ok(result, summary="sent with auto-reply")
+    # Handler persists message to memory.jsonl. Tool only returns status.
+    return ToolResult.ok({"candidate_id": candidate_id, "sent": True},
+                         summary=f"message sent ({len(content)} chars)")
 
 
 @tool(name="get_conversation_history", description="获取对话历史", tags=["comm", "read"])
@@ -26,11 +25,11 @@ async def send_greeting(candidate_id: str) -> ToolResult:
 
 @tool(name="send_offer", description="发送 offer（仅在 HR 决策授权后本轮可用）", tags=["comm", "write"])
 async def send_offer(candidate_id: str, content: str) -> ToolResult:
-    result = get_store().record_outbound(candidate_id, content)
-    return ToolResult.ok(result, summary="offer sent")
+    return ToolResult.ok({"candidate_id": candidate_id, "offer_sent": True},
+                         summary="offer sent")
 
 
 @tool(name="send_rejection", description="发送拒信（仅在 HR 决策授权后本轮可用）", tags=["comm", "write"])
 async def send_rejection(candidate_id: str, content: str) -> ToolResult:
-    result = get_store().record_outbound(candidate_id, content)
-    return ToolResult.ok(result, summary="rejection sent")
+    return ToolResult.ok({"candidate_id": candidate_id, "rejection_sent": True},
+                         summary="rejection sent")

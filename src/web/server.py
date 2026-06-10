@@ -87,18 +87,37 @@ async def _run_single(cid: str, event: Event):
 
     async def handler(state, _event):
         new_state, result = await _get_agent().turn(state, _event)
+        ts = datetime.now(timezone.utc).isoformat()
+        stage = new_state.current_stage
+        mem_store = sessions._store
 
-        store = get_store()
+        # L3: Persist conversation to memory.jsonl + state.conversation
         if _event.type == "candidate_msg":
             text = (_event.payload or {}).get("text", "")
             if text:
-                store.send_message(state.candidate_id, text, role="candidate")
-            reply = result.get("reply", "")
-            if reply and "send_message" not in result.get("tool_calls", []):
-                store.send_message(state.candidate_id, reply, role="hr")
+                entry = {"role": "candidate", "content": text, "stage": stage, "ts": ts}
+                new_state.conversation.append(entry)
+                mem_store.append_memory(state.candidate_id, entry)
+
+        # Record Agent's send_message calls from tool_calls
+        tcs = result.get("tool_calls", [])
+        for tc in tcs:
+            name = tc.get("name") if isinstance(tc, dict) else tc
+            if name == "send_message":
+                args = tc.get("arguments", {}) if isinstance(tc, dict) else {}
+                content = args.get("content", "")
+                if content:
+                    entry = {"role": "hr", "content": content, "stage": stage, "ts": ts}
+                    new_state.conversation.append(entry)
+                    mem_store.append_memory(state.candidate_id, entry)
+
+        # L2: Sync profile name from CandidateStore
+        if not new_state.profile.get("name"):
+            cinfo = get_store().get_candidate(state.candidate_id)
+            new_state.profile["name"] = cinfo.get("name", "")
 
         # Sync scores from CandidateStore → SessionState for persistence
-        scores = store.get_scores(state.candidate_id)
+        scores = get_store().get_scores(state.candidate_id)
         if scores:
             new_state.scores.update(scores)
 
@@ -178,8 +197,7 @@ async def mock_interview(cid: str, body: dict | None = None):
 @app.get("/api/candidates/{cid}/conversation")
 async def get_conversation(cid: str):
     """Return the candidate's chat conversation history."""
-    store = get_store()
-    msgs = store.get_conversation(cid, limit=100)
+    msgs = _get_sessions()._store.read_memory(cid)
     return {"candidate_id": cid, "messages": msgs}
 
 

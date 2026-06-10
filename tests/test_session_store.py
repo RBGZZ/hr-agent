@@ -63,6 +63,16 @@ def test_load_profile_returns_empty_for_new_candidate(tmp_path):
     assert store.load_profile("c1") == {}
 
 
+def test_memory_entry_has_stage_field(tmp_path):
+    from datetime import datetime, timezone
+    store = SessionStore(root=tmp_path)
+    ts = datetime.now(timezone.utc).isoformat()
+    store.append_memory("c1", {"role": "candidate", "content": "你好", "stage": "screen", "ts": ts})
+    rows = store.read_memory("c1")
+    assert rows[0]["stage"] == "screen"
+    assert "ts" in rows[0]
+
+
 def test_memory_tolerates_torn_tail(tmp_path):
     store = SessionStore(root=tmp_path)
     store.append_memory("c1", {"role": "candidate", "content": "ok"})

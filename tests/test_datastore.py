@@ -23,21 +23,6 @@ def test_store_has_resume():
     assert store.has_resume("fake_id") is False
 
 
-def test_store_send_message_adds_to_conversation():
-    store = CandidateStore()
-    store.send_message("c001", "请发一份简历")
-    conv = store.get_conversation("c001")
-    assert len(conv) >= 2
-
-
-def test_store_send_message_auto_reply_for_resume():
-    store = CandidateStore()
-    store.send_message("c001", "方便发来简历看看吗")
-    conv = store.get_conversation("c001")
-    candidate_msgs = [m for m in conv if m["role"] == "candidate"]
-    assert len(candidate_msgs) >= 1
-
-
 def test_store_list_candidates():
     store = CandidateStore()
     lst = store.list_candidates()

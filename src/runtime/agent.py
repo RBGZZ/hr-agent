@@ -30,27 +30,29 @@ class Agent:
         if event.type == "hr_decision":
             turn_tools = turn_tools + SEND_TOOLS
 
-        # Pre-fetch candidate info from store so the LLM knows the name / resume
-        # status without needing to call get_candidate_state every turn.
+        # L2: Ensure profile has candidate name (from CandidateStore on first load)
         from tools.datastore import get_store
-        store = get_store()
-        cinfo = store.get_candidate(state.candidate_id)
+        if not state.profile.get("name"):
+            cinfo = get_store().get_candidate(state.candidate_id)
+            state.profile["name"] = cinfo.get("name", "")
 
-        # Inject recent conversation so the LLM maintains multi-turn context
-        recent = store.get_conversation(state.candidate_id, limit=20)
-        conv_text = ""
-        if recent:
-            conv_text = "\n".join(
-                f"{'候选人' if m.get('role') == 'candidate' else 'HR'}: {m.get('content', '')}"
-                for m in recent
-            )
+        # L3: Build conversation text from state.conversation, grouped by stage
+        conv_lines = []
+        for m in state.conversation[-20:]:
+            role = "候选人" if m.get("role") == "candidate" else "HR"
+            stage_tag = m.get("stage", "")
+            conv_lines.append(f"[{stage_tag}] {role}: {m.get('content', '')}")
+        conv_text = "\n".join(conv_lines)
 
         ctx = {
             "stage": state.current_stage,
             "event": {"type": event.type, "payload": event.payload or {}},
             "scores": state.scores,
-            "resume_summary": state.resume.get("summary", ""),
-            "candidate_info": cinfo,
+            "resume_summary": state.profile.get("resume_summary", ""),
+            "candidate_info": {
+                "name": state.profile.get("name", ""),
+                "current_stage": state.current_stage,
+            },
             "conversation": conv_text,
             "refs": self.skills.shared_references(),
         }

@@ -1,7 +1,4 @@
 """CandidateStore — dev-phase data source from test bank YAMLs, simulates real API."""
-import time
-import random
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 import yaml
@@ -49,7 +46,6 @@ class CandidateStore:
             self._candidates = {r["id"]: r for r in yaml.safe_load(f)["resumes"]}
         with open(FIXTURES / "jds.yaml", "r", encoding="utf-8") as f:
             self._jds = {j["id"]: j for j in yaml.safe_load(f)["jds"]}
-        self._conversations: dict[str, list[dict]] = {}
         self._stages: dict[str, str] = {}
         self._records: dict[tuple[str, str], InterviewRecord] = {}
         self._scores: dict[str, dict] = {}
@@ -99,51 +95,6 @@ class CandidateStore:
                  "department": j.get("department", ""),
                  "salary_range": j.get("salary_range", {})}
                 for jid, j in self._jds.items()]
-
-    def send_message(self, cid: str, content: str, role: str | None = None) -> dict:
-        if role is not None:
-            # Explicit role — just record, no simulated reply / delay.
-            self._append_msg(cid, role, content)
-            return {"message_id": f"msg_{uuid.uuid4().hex[:8]}", "status": "sent"}
-        self._append_msg(cid, "hr", content)
-        time.sleep(random.uniform(0.5, 2.0))
-        reply = self._generate_reply(cid, content)
-        if reply:
-            self._append_msg(cid, "candidate", reply)
-        return {"message_id": f"msg_{uuid.uuid4().hex[:8]}", "status": "sent"}
-
-    def record_outbound(self, cid: str, content: str) -> dict:
-        """Record an outbound HR message (offer/rejection) — no simulated reply, no delay."""
-        self._append_msg(cid, "hr", content)
-        return {"message_id": f"msg_{uuid.uuid4().hex[:8]}", "status": "sent"}
-
-    def _generate_reply(self, cid: str, hr_msg: str) -> str | None:
-        c = self._candidates.get(cid, {})
-        if any(kw in hr_msg for kw in ["简历", "发一份", "发来"]):
-            if self.has_resume(cid):
-                skills = [s["name"] for s in c.get("skills", [])[:5]]
-                exp = c.get("experience", [])
-                exp_str = f"{exp[0]['company']}做{exp[0]['title']}" if exp else ""
-                return f"好的，这是我的简历。我叫{c['basic']['name']}，" \
-                       f"之前在{exp_str}，掌握{'、'.join(skills)}等技术"
-            return "好的，我稍后整理一下发给你"
-        if any(kw in hr_msg for kw in ["薪资", "待遇", "工资"]):
-            e = c.get("salary", {})
-            return f"我的期望薪资是{e.get('expected_monthly_min', 15000)}-{e.get('expected_monthly_max', 20000)}，可以具体聊聊"
-        if any(kw in hr_msg for kw in ["面试", "约", "安排"]):
-            return "好的，这个时间我可以，请发面试邀请"
-        return "好的，我对这个岗位很感兴趣"
-
-    def _append_msg(self, cid: str, role: str, content: str):
-        if cid not in self._conversations:
-            self._conversations[cid] = []
-        self._conversations[cid].append({
-            "role": role, "content": content,
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-        })
-
-    def get_conversation(self, cid: str, limit: int = 20) -> list[dict]:
-        return self._conversations.get(cid, [])[-limit:]
 
     def set_stage(self, cid: str, stage: str):
         self._stages[cid] = stage
