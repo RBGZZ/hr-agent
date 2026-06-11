@@ -56,28 +56,37 @@ class CandidateStore:
         self._agent_trace: dict[str, list[dict]] = {}
         self._resume_submissions: dict[str, dict] = {}
 
-    def get_target_jd(self, cid: str) -> dict:
-        """Return the target JD for a candidate from their resume's target_jd field."""
+    def _candidate_info(self, c: dict) -> dict:
+        return c.get("candidate_info", c)
+
+    def get_candidate_jd_id(self, cid: str) -> str:
         c = self._candidates.get(cid)
         if not c:
-            return {}
-        jd_id = c.get("target_jd", "")
+            return ""
+        binding = c.get("jd_binding", {})
+        return binding.get("jd_id") or c.get("target_jd", "")
+
+    def get_target_jd(self, cid: str) -> dict:
+        """Return the full bound JD for a candidate."""
+        jd_id = self.get_candidate_jd_id(cid)
         if not jd_id:
             return {}
-        jd = self._jds.get(jd_id, {})
-        return {
-            "id": jd_id,
-            "title": jd.get("title", ""),
-            "department": jd.get("department", ""),
-            "salary_range": jd.get("salary_range", {}),
-        }
+        jd = self.get_jd(jd_id)
+        if not jd:
+            return {}
+        bound = deepcopy(jd)
+        bound["id"] = jd_id
+        return bound
 
     def get_candidate(self, cid: str) -> dict:
         c = self._candidates.get(cid, {})
+        info = self._candidate_info(c)
+        basic = info.get("basic", {})
         return {
             "candidate_id": cid,
-            "name": c.get("basic", {}).get("name", f"候选人{cid}"),
+            "name": basic.get("name", f"候选人{cid}"),
             "stage": self._stages.get(cid, "new_greeting"),
+            "jd_id": self.get_candidate_jd_id(cid),
             "tags": [],
         }
 
@@ -86,10 +95,12 @@ class CandidateStore:
         if not c:
             return {"resume_text": "", "parsed": {"education": [], "experience": [], "skills": []}}
         # Build a descriptive resume_text so the LLM sees content immediately
-        name = c["basic"]["name"]
-        edu = c.get("education", [])
-        exp = c.get("experience", [])
-        skills = c.get("skills", [])
+        info = self._candidate_info(c)
+        basic = info.get("basic", {})
+        name = basic.get("name", f"候选人{cid}")
+        edu = info.get("education", [])
+        exp = info.get("experience", [])
+        skills = info.get("skills", [])
         edu_str = ", ".join(f'{e.get("school","")}{e.get("degree","")}{e.get("major","")}' for e in edu[:1])
         exp_str = ", ".join(f'{e.get("company","")}{e.get("title","")}' for e in exp[:2])
         skill_str = "、".join(s.get("name", "") for s in skills[:5])
@@ -99,28 +110,47 @@ class CandidateStore:
         return {
             "resume_text": resume_text,
             "parsed": {
-                "education": c.get("education", []),
-                "experience": c.get("experience", []),
-                "skills": c.get("skills", []),
-                "projects": c.get("projects", []),
-                "certifications": c.get("certifications", []),
+                "basic": basic,
+                "job_intention": info.get("job_intention", {}),
+                "education": edu,
+                "experience": exp,
+                "skills": skills,
+                "projects": info.get("projects", []),
+                "certifications": info.get("certifications", []),
+                "languages": info.get("languages", []),
+                "additional": info.get("additional", {}),
+                "jd_id": self.get_candidate_jd_id(cid),
             },
         }
 
     def has_resume(self, cid: str) -> bool:
         c = self._candidates.get(cid)
-        return bool(c and len(c.get("skills", [])) > 0)
+        if not c:
+            return False
+        info = self._candidate_info(c)
+        return bool(info.get("skills", []))
 
     def get_jd(self, jd_id: str) -> dict:
         return self._jds.get(jd_id, {})
 
     def list_candidates(self) -> list[dict]:
-        return [{"id": rid, "name": c["basic"]["name"],
-                 "profile": c.get("profile", ""),
-                 "skills": [s["name"] for s in c.get("skills", [])[:5]],
-                 "stage": self._stages.get(rid, "new_greeting"),
-                 "has_resume": self.has_resume(rid)}
-                for rid, c in self._candidates.items()]
+        rows = []
+        for rid, c in self._candidates.items():
+            info = self._candidate_info(c)
+            basic = info.get("basic", {})
+            jd_id = self.get_candidate_jd_id(rid)
+            jd = self._jds.get(jd_id, {})
+            rows.append({
+                "id": rid,
+                "name": basic.get("name", f"候选人{rid}"),
+                "profile": c.get("profile", c.get("test_meta", {}).get("scenario", "")),
+                "skills": [s["name"] for s in info.get("skills", [])[:5]],
+                "stage": self._stages.get(rid, "new_greeting"),
+                "has_resume": self.has_resume(rid),
+                "jd_id": jd_id,
+                "jd_title": jd.get("title", ""),
+            })
+        return rows
 
     def list_jds(self) -> list[dict]:
         return [{"id": jid, "title": j["title"],
