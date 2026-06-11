@@ -27,3 +27,6 @@ logs/
 
 # v3 runtime session data (per-candidate state + memory)
 sessions/
+
+# Local git worktrees
+.worktrees/
