@@ -1,4 +1,5 @@
 """CandidateStore — dev-phase data source from test bank YAMLs, simulates real API."""
+from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
 import yaml
@@ -50,6 +51,10 @@ class CandidateStore:
         self._records: dict[tuple[str, str], InterviewRecord] = {}
         self._scores: dict[str, dict] = {}
         self._reports: dict[tuple[str, str], str] = {}
+        self._conversation: dict[str, list[dict]] = {}
+        self._agent_snapshots: dict[str, dict] = {}
+        self._agent_trace: dict[str, list[dict]] = {}
+        self._resume_submissions: dict[str, dict] = {}
 
     def get_target_jd(self, cid: str) -> dict:
         """Return the target JD for a candidate from their resume's target_jd field."""
@@ -146,6 +151,57 @@ class CandidateStore:
 
     def get_report(self, cid: str, round_key: str) -> str:
         return self._reports.get((cid, round_key), "")
+
+    def append_conversation(
+        self,
+        cid: str,
+        role: str,
+        content: str,
+        source: str = "platform",
+        meta: dict | None = None,
+    ) -> dict:
+        message = {
+            "role": role,
+            "content": content,
+            "source": source,
+            "meta": deepcopy(meta or {}),
+            "ts": datetime.now(timezone.utc).isoformat(),
+        }
+        self._conversation.setdefault(cid, []).append(message)
+        return deepcopy(message)
+
+    def get_conversation(self, cid: str, limit: int = 20) -> list[dict]:
+        messages = self._conversation.get(cid, [])
+        if limit > 0:
+            messages = messages[-limit:]
+        return [deepcopy(message) for message in messages]
+
+    def mark_resume_submitted(self, cid: str, resume_id: str | None = None) -> dict:
+        submission = {
+            "resume_id": resume_id or cid,
+            "source": "platform",
+            "submitted_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self._resume_submissions[cid] = submission
+        return deepcopy(submission)
+
+    def get_resume_submission(self, cid: str) -> dict:
+        return deepcopy(self._resume_submissions.get(cid, {}))
+
+    def save_agent_snapshot(self, cid: str, snapshot: dict) -> None:
+        self._agent_snapshots[cid] = deepcopy(snapshot)
+
+    def get_agent_snapshot(self, cid: str) -> dict:
+        return deepcopy(self._agent_snapshots.get(cid, {}))
+
+    def append_agent_trace(self, cid: str, trace: dict) -> None:
+        self._agent_trace.setdefault(cid, []).append(deepcopy(trace))
+
+    def get_agent_trace(self, cid: str, limit: int = 20) -> list[dict]:
+        trace_entries = self._agent_trace.get(cid, [])
+        if limit > 0:
+            trace_entries = trace_entries[-limit:]
+        return [deepcopy(trace) for trace in trace_entries]
 
 
 _store: CandidateStore | None = None

@@ -3,7 +3,7 @@ loop (granting send tools only on hr_decision), then advance the stage via the m
 + guardrails. The LLM is autonomous WITHIN a skill; transitions BETWEEN stages are
 structured (finish outcome) and validated (guard)."""
 from dataclasses import dataclass
-from runtime.agent_loop import run_skill
+from runtime.agent_loop import _log, run_skill
 from pipeline.stage_machine import advance_stage
 
 SEND_TOOLS = ["send_offer", "send_rejection"]
@@ -11,30 +11,32 @@ SEND_TOOLS = ["send_offer", "send_rejection"]
 
 @dataclass
 class Event:
-    type: str                # candidate_msg | interview_completed | hr_decision
+    type: str                # candidate_msg | resume_available | interview_submitted | hr_decision
     payload: dict = None
 
 
 class Agent:
-    def __init__(self, skills, provider, tools, has_resume_fn):
+    def __init__(self, skills, provider, tools, has_resume_fn, http_executor=None):
         self.skills = skills            # SkillRegistry (or duck-typed)
         self.provider = provider
         self.tools = tools              # ToolRegistry executor
         self.has_resume_fn = has_resume_fn
+        self.http_executor = http_executor
 
     async def turn(self, state, event: Event):
         skill = self.skills.for_stage(state.current_stage)
+        agent_work_log = [
+            _log("stage_select", "Selected skill for current stage", {
+                "stage": state.current_stage,
+                "skill": skill.name,
+                "event_type": event.type,
+            })
+        ]
 
         # Human gate: send tools exist ONLY on an HR-authorized event, this turn only.
         turn_tools = list(skill.allowed_tools)
         if event.type == "hr_decision":
             turn_tools = turn_tools + SEND_TOOLS
-
-        # L2: Ensure profile has candidate name (from CandidateStore on first load)
-        from tools.datastore import get_store
-        if not state.profile.get("name"):
-            cinfo = get_store().get_candidate(state.candidate_id)
-            state.profile["name"] = cinfo.get("name", "")
 
         # L3: Build conversation text from state.conversation, grouped by stage
         conv_lines = []
@@ -51,13 +53,24 @@ class Agent:
             "resume": state.profile.get("resume", {}),
             "candidate_info": {
                 "name": state.profile.get("name", ""),
+                "candidate_id": state.candidate_id,
                 "current_stage": state.current_stage,
+                "data_source": "platform_api_required",
             },
             "jd_info": state.profile.get("jd", {}),
             "conversation": conv_text,
             "refs": self.skills.shared_references(),
         }
-        result = await run_skill(skill, ctx, self.provider, self.tools, allowed_tools=turn_tools, required_tools=skill.required_tools)
+        result = await run_skill(
+            skill,
+            ctx,
+            self.provider,
+            self.tools,
+            allowed_tools=turn_tools,
+            required_tools=skill.required_tools,
+            http_executor=self.http_executor,
+        )
+        result["work_log"] = agent_work_log + result.get("work_log", [])
 
         # Structured transition (no guard — screen skill checks resume internally).
         prev_stage = state.current_stage

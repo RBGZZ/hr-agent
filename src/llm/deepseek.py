@@ -161,7 +161,7 @@ class DeepSeekProvider(ILLMProvider):
 
     async def tool_use(self, messages: list[dict], tools: list[str]) -> dict:
         """One agent-loop step via OpenAI-compatible function calling."""
-        from tools.schemas import to_openai_tools
+        from tool_schemas import to_openai_tools
         resp = await self._client.chat.completions.create(
             model=self.model, messages=messages,
             tools=to_openai_tools(tools), tool_choice="auto", temperature=0.3,

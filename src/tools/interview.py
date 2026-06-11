@@ -16,8 +16,9 @@ async def schedule_interview(candidate_id: str, time_slot: str, interview_type: 
 
 
 @tool(name="get_interview_feedback", description="获取面试反馈", tags=["interview", "read"])
-async def get_interview_feedback(interview_id: str) -> ToolResult:
+async def get_interview_feedback(interview_id: str, candidate_id: str = "") -> ToolResult:
     return ToolResult.ok({
+        "candidate_id": candidate_id,
         "interview_id": interview_id,
         "feedback_text": "候选人技术基础扎实，沟通表达清晰，团队协作经验丰富。",
         "ratings": {"communication": 4, "technical": 4, "overall": 4},

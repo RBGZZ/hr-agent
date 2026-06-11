@@ -73,3 +73,15 @@ def test_real_skills_parse_by_stage():
     assert reg.for_stage("decide").allowed_tools == []
     assert reg.for_stage("decide").required_tools == {}
 
+
+def test_pre_interview_skill_prompt_is_readable_and_requires_scheduling():
+    from skills.loader import default_registry
+
+    skill = default_registry().for_stage("pre_interview")
+
+    assert "面试时间" in skill.body
+    assert "schedule_interview" in skill.body
+    assert "明天下午" in skill.body
+    for marker in ("浣犳槸", "鍊欓", "娑堟伅", "闈㈣瘯"):
+        assert marker not in skill.body
+

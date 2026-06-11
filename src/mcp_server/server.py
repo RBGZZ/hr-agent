@@ -2,6 +2,7 @@
 import json
 from mcp.server import Server
 from mcp.types import Tool, TextContent
+from tool_schemas import TOOL_SCHEMA_MAP
 from tools import get_tool_registry
 from tools.base import ToolResult
 
@@ -11,27 +12,6 @@ import tools.communication    # noqa
 import tools.resume           # noqa
 import tools.interview        # noqa
 import tools.pipeline         # noqa
-
-TOOL_SCHEMA_MAP = {
-    "get_candidate_state": {"candidate_id": "string"},
-    "get_candidate_resume": {"candidate_id": "string"},
-    "search_candidates": {"filters": "object"},
-    "update_candidate_stage": {"candidate_id": "string", "new_stage": "string"},
-    "add_candidate_tag": {"candidate_id": "string", "tag": "string"},
-    "send_message": {"candidate_id": "string", "content": "string"},
-    "get_conversation_history": {"candidate_id": "string", "limit": "integer"},
-    "send_greeting": {"candidate_id": "string"},
-    "parse_resume": {"resume_text": "string"},
-    "match_jd": {"resume_id": "string", "jd_id": "string"},
-    "save_score": {"candidate_id": "string", "stage": "string", "score_data": "object"},
-    "schedule_interview": {"candidate_id": "string", "time_slot": "string", "type": "string"},
-    "get_interview_feedback": {"interview_id": "string"},
-    "cancel_interview": {"interview_id": "string", "reason": "string"},
-    "get_pipeline_stats": {"hr_id": "string"},
-    "get_stage_history": {"candidate_id": "string"},
-    "get_upcoming_interviews": {"hr_id": "string"},
-}
-
 
 async def call_tool(tool_name: str, arguments: dict) -> dict:
     """Direct tool call (wraps ToolRegistry)."""
