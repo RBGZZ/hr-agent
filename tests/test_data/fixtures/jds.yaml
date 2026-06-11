@@ -1,250 +1,532 @@
-# JD岗位描述数据集 — 16份
 jds:
-  - id: jd_01
-    title: "高级Java开发工程师"
-    department: "电商技术部"
-    location: "杭州"
-    requirements:
-      education: {min_degree: "本科", preferred_major: "计算机相关"}
-      experience_years_min: 5
-      must_have_skills:
-        - {name: "Java", level: "精通", years: 5}
-        - {name: "Spring Cloud", level: "熟练", years: 3}
-        - {name: "MySQL", level: "精通", years: 5}
-        - {name: "Redis/Kafka/ES", level: "熟练", years: 3}
-        - {name: "微服务架构设计", level: "熟练", years: 3}
-      nice_to_have_skills: ["Kubernetes", "DDD", "团队管理经验"]
-    salary_range: {min: 30000, max: 45000}
-    benefits: ["五险一金", "补充商业保险", "带薪年假15天", "弹性工作制", "餐补交通补"]
-    description: "负责电商核心交易链路的设计与优化，日均千万级订单。需要高并发和分布式事务经验"
-    interview_process:
-      - {round: 1, type: "技术电话面试", duration: "45分钟"}
-      - {round: 2, type: "线上编码", duration: "90分钟"}
-      - {round: 3, type: "现场/视频终面", duration: "60分钟"}
-
-  - id: jd_02
-    title: "初级Python后端开发"
-    department: "数据平台部"
-    location: "北京"
-    requirements:
-      education: {min_degree: "本科", preferred_major: "计算机相关"}
-      experience_years_min: 1
-      must_have_skills:
-        - {name: "Python", level: "熟练", years: 1}
-        - {name: "Django或FastAPI", level: "了解", years: 1}
-        - {name: "PostgreSQL或MySQL", level: "了解", years: 1}
-      nice_to_have_skills: ["Redis", "Docker", "Git"]
-    salary_range: {min: 15000, max: 22000}
-    benefits: ["五险一金", "带薪年假10天"]
-    description: "参与内部数据平台的API开发与维护"
-    interview_process:
-      - {round: 1, type: "技术面试", duration: "45分钟"}
-
-  - id: jd_03
-    title: "技术架构师"
-    department: "平台架构部"
-    location: "深圳"
-    requirements:
-      education: {min_degree: "本科"}
-      experience_years_min: 10
-      must_have_skills:
-        - {name: "Java或Go", level: "精通", years: 8}
-        - {name: "云原生技术栈", level: "精通", years: 5}
-        - {name: "分布式系统设计", level: "精通", years: 8}
-        - {name: "Team Management", level: "熟练", years: 3}
-      nice_to_have_skills: ["Service Mesh", "Serverless", "多活架构"]
-    salary_range: {min: 60000, max: 90000}
-    benefits: ["五险一金", "补充商业保险", "期权", "带薪年假20天"]
-    description: "负责公司整体技术架构规划与演进，管理架构团队"
-    interview_process:
-      - {round: 1, type: "技术电话面试", duration: "60分钟"}
-      - {round: 2, type: "架构设计面试", duration: "90分钟"}
-      - {round: 3, type: "CTO终面", duration: "45分钟"}
-
-  - id: jd_04
-    title: "数据分析师"
-    department: "数据科学部"
-    location: "上海"
-    requirements:
-      education: {min_degree: "本科", preferred_major: "统计学/数学/计算机"}
-      experience_years_min: 2
-      must_have_skills:
-        - {name: "Python", level: "熟练", years: 2}
-        - {name: "SQL", level: "精通", years: 2}
-        - {name: "Tableau或PowerBI", level: "熟练", years: 1}
-      nice_to_have_skills: ["pandas", "机器学习基础", "A/B测试"]
-    salary_range: {min: 18000, max: 30000}
-    benefits: ["五险一金", "弹性工作制"]
-    description: "负责业务数据分析与洞察输出，使用Python/SQL进行数据处理和可视化"
-
-  - id: jd_05
-    title: "前端React开发工程师"
-    department: "用户体验部"
-    location: "深圳"
-    requirements:
-      education: {min_degree: "本科"}
-      experience_years_min: 3
-      must_have_skills:
-        - {name: "React", level: "精通", years: 3}
-        - {name: "TypeScript", level: "精通", years: 2}
-        - {name: "Webpack或Vite", level: "熟练", years: 2}
-      nice_to_have_skills: ["Node.js", "微前端", "性能优化"]
-    salary_range: {min: 25000, max: 40000}
-    benefits: ["五险一金", "弹性工作制", "餐补"]
-
-  - id: jd_06
-    title: "DevOps工程师"
-    department: "基础设施部"
-    location: "杭州"
-    requirements:
-      education: {min_degree: "本科"}
-      experience_years_min: 3
-      must_have_skills:
-        - {name: "Kubernetes", level: "精通", years: 2}
-        - {name: "CI/CD", level: "熟练", years: 3}
-        - {name: "AWS或阿里云", level: "熟练", years: 2}
-        - {name: "Terraform", level: "熟练", years: 1}
-      nice_to_have_skills: ["Prometheus", "Service Mesh", "GitOps"]
-    salary_range: {min: 28000, max: 42000}
-    benefits: ["五险一金", "在家办公津贴"]
-
-  - id: jd_07
-    title: "AI算法工程师"
-    department: "AI研究院"
-    location: "北京"
-    requirements:
-      education: {min_degree: "硕士", preferred_major: "AI/ML/计算机"}
-      experience_years_min: 3
-      must_have_skills:
-        - {name: "PyTorch或TensorFlow", level: "精通", years: 3}
-        - {name: "Python", level: "精通", years: 3}
-        - {name: "机器学习基础", level: "精通", years: 3}
-      nice_to_have_skills: ["顶会论文", "大模型经验", "分布式训练"]
-    salary_range: {min: 35000, max: 60000}
-    benefits: ["五险一金", "论文发表支持", "GPU资源"]
-
-  - id: jd_08
-    title: "技术产品经理"
-    department: "产品部"
-    location: "上海"
-    requirements:
-      education: {min_degree: "本科", preferred_major: "计算机或相关"}
-      experience_years_min: 5
-      must_have_skills:
-        - {name: "B2B产品经验", level: "熟练", years: 3}
-        - {name: "数据分析", level: "熟练", years: 2}
-        - {name: "技术理解", level: "熟练", years: 3}
-      nice_to_have_skills: ["有开发背景", "SaaS经验", "英文流利"]
-    salary_range: {min: 30000, max: 50000}
-    benefits: ["五险一金", "期权"]
-
-  - id: jd_09
-    title: "全栈工程师"
-    department: "创新业务部"
-    location: "北京"
-    requirements:
-      education: {min_degree: "本科"}
-      experience_years_min: 3
-      must_have_skills:
-        - {name: "React", level: "熟练", years: 2}
-        - {name: "Node.js或Python", level: "熟练", years: 2}
-        - {name: "MySQL或PostgreSQL", level: "熟练", years: 3}
-      nice_to_have_skills: ["TypeScript", "Docker", "AWS"]
-    salary_range: {min: 25000, max: 38000}
-
-  - id: jd_10
-    title: "移动端开发工程师"
-    department: "客户端部"
-    location: "深圳"
-    requirements:
-      education: {min_degree: "本科"}
-      experience_years_min: 3
-      must_have_skills:
-        - {name: "Swift或Kotlin", level: "精通", years: 2}
-        - {name: "iOS或Android平台", level: "精通", years: 3}
-      nice_to_have_skills: ["Flutter", "React Native", "性能优化"]
-    salary_range: {min: 22000, max: 38000}
-
-  - id: jd_11
-    title: "测试开发工程师"
-    department: "质量保障部"
-    location: "杭州"
-    requirements:
-      education: {min_degree: "本科"}
-      experience_years_min: 3
-      must_have_skills:
-        - {name: "自动化测试框架", level: "精通", years: 2}
-        - {name: "Selenium或Playwright", level: "熟练", years: 2}
-        - {name: "Java或Python", level: "熟练", years: 3}
-      nice_to_have_skills: ["CI/CD", "性能测试", "安全测试"]
-    salary_range: {min: 20000, max: 32000}
-
-  - id: jd_12
-    title: "安全工程师"
-    department: "信息安全部"
-    location: "北京"
-    requirements:
-      education: {min_degree: "本科"}
-      experience_years_min: 5
-      must_have_skills:
-        - {name: "渗透测试", level: "精通", years: 3}
-        - {name: "Web安全", level: "精通", years: 3}
-        - {name: "Python或Go", level: "熟练", years: 3}
-      nice_to_have_skills: ["CISSP", "CISP", "CTF经验"]
-    salary_range: {min: 35000, max: 55000}
-
-  - id: jd_13
-    title: "数据库DBA"
-    department: "数据平台部"
-    location: "杭州"
-    requirements:
-      education: {min_degree: "本科"}
-      experience_years_min: 3
-      must_have_skills:
-        - {name: "MySQL", level: "精通", years: 3}
-        - {name: "PostgreSQL", level: "熟练", years: 2}
-        - {name: "数据库优化", level: "精通", years: 3}
-      nice_to_have_skills: ["大数据平台", "TiDB", "ClickHouse"]
-    salary_range: {min: 22000, max: 38000}
-
-  - id: jd_14
-    title: "运维工程师"
-    department: "运维部"
-    location: "广州"
-    requirements:
-      education: {min_degree: "大专"}
-      experience_years_min: 2
-      must_have_skills:
-        - {name: "Linux", level: "精通", years: 2}
-        - {name: "Shell脚本", level: "精通", years: 2}
-        - {name: "监控系统", level: "熟练", years: 1}
-      nice_to_have_skills: ["Python", "Ansible", "Docker"]
-    salary_range: {min: 15000, max: 25000}
-
-  - id: jd_15
-    title: "技术总监"
-    department: "技术部"
-    location: "北京"
-    requirements:
-      education: {min_degree: "本科"}
-      experience_years_min: 10
-      must_have_skills:
-        - {name: "技术管理", level: "精通", years: 5}
-        - {name: "团队建设", level: "精通", years: 5}
-        - {name: "技术战略", level: "精通", years: 3}
-      nice_to_have_skills: ["上市公司经验", "多站点团队管理", "OKR"]
-    salary_range: {min: 70000, max: 100000}
-
-  - id: jd_16
-    title: "C++系统开发工程师"
-    department: "基础架构部"
-    location: "南京"
-    requirements:
-      education: {min_degree: "本科"}
-      experience_years_min: 5
-      must_have_skills:
-        - {name: "C++17或以上", level: "精通", years: 5}
-        - {name: "Linux系统编程", level: "精通", years: 5}
-        - {name: "高性能计算", level: "熟练", years: 3}
-      nice_to_have_skills: ["Rust", "DPDK", "RDMA"]
-    salary_range: {min: 35000, max: 55000}
+- id: jd_01
+  title: 高级Java开发工程师
+  department: 电商技术部
+  location: 杭州
+  requirements:
+    education:
+      min_degree: 本科
+      preferred_major: 计算机相关
+    experience_years_min: 5
+    must_have_skills:
+    - name: Java
+      level: 精通
+      years: 5
+    - name: Spring Cloud
+      level: 熟练
+      years: 3
+    - name: MySQL
+      level: 精通
+      years: 5
+    - name: Redis/Kafka/ES
+      level: 熟练
+      years: 3
+    - name: 微服务架构设计
+      level: 熟练
+      years: 3
+    nice_to_have_skills:
+    - Kubernetes
+    - DDD
+    - 团队管理经验
+  salary_range:
+    min: 30000
+    max: 45000
+  benefits:
+  - 五险一金
+  - 补充商业保险
+  - 带薪年假15天
+  - 弹性工作制
+  - 餐补交通补
+  description: 负责电商核心交易链路的设计与优化，日均千万级订单。需要高并发和分布式事务经验
+  interview_process:
+  - round: 1
+    type: 技术电话面试
+    duration: 45分钟
+  - round: 2
+    type: 线上编码
+    duration: 90分钟
+  - round: 3
+    type: 现场/视频终面
+    duration: 60分钟
+- id: jd_02
+  title: 初级Python后端开发
+  department: 数据平台部
+  location: 北京
+  requirements:
+    education:
+      min_degree: 本科
+      preferred_major: 计算机相关
+    experience_years_min: 1
+    must_have_skills:
+    - name: Python
+      level: 熟练
+      years: 1
+    - name: Django或FastAPI
+      level: 了解
+      years: 1
+    - name: PostgreSQL或MySQL
+      level: 了解
+      years: 1
+    nice_to_have_skills:
+    - Redis
+    - Docker
+    - Git
+  salary_range:
+    min: 15000
+    max: 22000
+  benefits:
+  - 五险一金
+  - 带薪年假10天
+  description: 参与内部数据平台的API开发与维护
+  interview_process:
+  - round: 1
+    type: 技术面试
+    duration: 45分钟
+- id: jd_03
+  title: 技术架构师
+  department: 平台架构部
+  location: 深圳
+  requirements:
+    education:
+      min_degree: 本科
+    experience_years_min: 10
+    must_have_skills:
+    - name: Java或Go
+      level: 精通
+      years: 8
+    - name: 云原生技术栈
+      level: 精通
+      years: 5
+    - name: 分布式系统设计
+      level: 精通
+      years: 8
+    - name: Team Management
+      level: 熟练
+      years: 3
+    nice_to_have_skills:
+    - Service Mesh
+    - Serverless
+    - 多活架构
+  salary_range:
+    min: 60000
+    max: 90000
+  benefits:
+  - 五险一金
+  - 补充商业保险
+  - 期权
+  - 带薪年假20天
+  description: 负责公司整体技术架构规划与演进，管理架构团队
+  interview_process:
+  - round: 1
+    type: 技术电话面试
+    duration: 60分钟
+  - round: 2
+    type: 架构设计面试
+    duration: 90分钟
+  - round: 3
+    type: CTO终面
+    duration: 45分钟
+- id: jd_04
+  title: 数据分析师
+  department: 数据科学部
+  location: 上海
+  requirements:
+    education:
+      min_degree: 本科
+      preferred_major: 统计学/数学/计算机
+    experience_years_min: 2
+    must_have_skills:
+    - name: Python
+      level: 熟练
+      years: 2
+    - name: SQL
+      level: 精通
+      years: 2
+    - name: Tableau或PowerBI
+      level: 熟练
+      years: 1
+    nice_to_have_skills:
+    - pandas
+    - 机器学习基础
+    - A/B测试
+  salary_range:
+    min: 18000
+    max: 30000
+  benefits:
+  - 五险一金
+  - 弹性工作制
+  description: 负责业务数据分析与洞察输出，使用Python/SQL进行数据处理和可视化
+- id: jd_05
+  title: 前端React开发工程师
+  department: 用户体验部
+  location: 深圳
+  requirements:
+    education:
+      min_degree: 本科
+    experience_years_min: 3
+    must_have_skills:
+    - name: React
+      level: 精通
+      years: 3
+    - name: TypeScript
+      level: 精通
+      years: 2
+    - name: Webpack或Vite
+      level: 熟练
+      years: 2
+    nice_to_have_skills:
+    - Node.js
+    - 微前端
+    - 性能优化
+  salary_range:
+    min: 25000
+    max: 40000
+  benefits:
+  - ????
+  - ?????
+  - ??
+  - ????
+  description: ???? Web ??? React ? TypeScript ????????????????????????????????????
+- id: jd_06
+  title: DevOps工程师
+  department: 基础设施部
+  location: 杭州
+  requirements:
+    education:
+      min_degree: 本科
+    experience_years_min: 3
+    must_have_skills:
+    - name: Kubernetes
+      level: 精通
+      years: 2
+    - name: CI/CD
+      level: 熟练
+      years: 3
+    - name: AWS或阿里云
+      level: 熟练
+      years: 2
+    - name: Terraform
+      level: 熟练
+      years: 1
+    nice_to_have_skills:
+    - Prometheus
+    - Service Mesh
+    - GitOps
+  salary_range:
+    min: 28000
+    max: 42000
+  benefits:
+  - ????
+  - ??????
+  - ??????
+  - ????
+  description: ??????????CI/CD??????????????????????????????
+- id: jd_07
+  title: AI算法工程师
+  department: AI研究院
+  location: 北京
+  requirements:
+    education:
+      min_degree: 硕士
+      preferred_major: AI/ML/计算机
+    experience_years_min: 3
+    must_have_skills:
+    - name: PyTorch或TensorFlow
+      level: 精通
+      years: 3
+    - name: Python
+      level: 精通
+      years: 3
+    - name: 机器学习基础
+      level: 精通
+      years: 3
+    nice_to_have_skills:
+    - 顶会论文
+    - 大模型经验
+    - 分布式训练
+  salary_range:
+    min: 35000
+    max: 60000
+  benefits:
+  - ????
+  - ??????
+  - GPU??
+  - ?????
+  description: ???????????????????????????????????????????
+- id: jd_08
+  title: 技术产品经理
+  department: 产品部
+  location: 上海
+  requirements:
+    education:
+      min_degree: 本科
+      preferred_major: 计算机或相关
+    experience_years_min: 5
+    must_have_skills:
+    - name: B2B产品经验
+      level: 熟练
+      years: 3
+    - name: 数据分析
+      level: 熟练
+      years: 2
+    - name: 技术理解
+      level: 熟练
+      years: 3
+    nice_to_have_skills:
+    - 有开发背景
+    - SaaS经验
+    - 英文流利
+  salary_range:
+    min: 30000
+    max: 50000
+  benefits:
+  - ????
+  - ??
+  - ??????
+  - ????
+  description: ???????????????????????????????????????????????????
+- id: jd_09
+  title: 全栈工程师
+  department: 创新业务部
+  location: 北京
+  requirements:
+    education:
+      min_degree: 本科
+    experience_years_min: 3
+    must_have_skills:
+    - name: React
+      level: 熟练
+      years: 2
+    - name: Node.js或Python
+      level: 熟练
+      years: 2
+    - name: MySQL或PostgreSQL
+      level: 熟练
+      years: 3
+    nice_to_have_skills:
+    - TypeScript
+    - Docker
+    - AWS
+  salary_range:
+    min: 25000
+    max: 38000
+  description: ?????????????????????????????????????????????????
+  benefits:
+  - ????
+  - ?????
+  - ??
+  - ????
+- id: jd_10
+  title: 移动端开发工程师
+  department: 客户端部
+  location: 深圳
+  requirements:
+    education:
+      min_degree: 本科
+    experience_years_min: 3
+    must_have_skills:
+    - name: Swift或Kotlin
+      level: 精通
+      years: 2
+    - name: iOS或Android平台
+      level: 精通
+      years: 3
+    nice_to_have_skills:
+    - Flutter
+    - React Native
+    - 性能优化
+  salary_range:
+    min: 22000
+    max: 38000
+  description: ??????????????????????????????????????????????
+  benefits:
+  - ????
+  - ?????
+  - ????
+  - ????
+- id: jd_11
+  title: 测试开发工程师
+  department: 质量保障部
+  location: 杭州
+  requirements:
+    education:
+      min_degree: 本科
+    experience_years_min: 3
+    must_have_skills:
+    - name: 自动化测试框架
+      level: 精通
+      years: 2
+    - name: Selenium或Playwright
+      level: 熟练
+      years: 2
+    - name: Java或Python
+      level: 熟练
+      years: 3
+    nice_to_have_skills:
+    - CI/CD
+    - 性能测试
+    - 安全测试
+  salary_range:
+    min: 20000
+    max: 32000
+  description: ?????????????????????????????UI???????????
+  benefits:
+  - ????
+  - ????12?
+  - ????
+  - ????
+- id: jd_12
+  title: 安全工程师
+  department: 信息安全部
+  location: 北京
+  requirements:
+    education:
+      min_degree: 本科
+    experience_years_min: 5
+    must_have_skills:
+    - name: 渗透测试
+      level: 精通
+      years: 3
+    - name: Web安全
+      level: 精通
+      years: 3
+    - name: Python或Go
+      level: 熟练
+      years: 3
+    nice_to_have_skills:
+    - CISSP
+    - CISP
+    - CTF经验
+  salary_range:
+    min: 35000
+    max: 55000
+  description: ???? Web ???????????????????????????????????????
+  benefits:
+  - ????
+  - ??????
+  - ??????
+  - ????
+- id: jd_13
+  title: 数据库DBA
+  department: 数据平台部
+  location: 杭州
+  requirements:
+    education:
+      min_degree: 本科
+    experience_years_min: 3
+    must_have_skills:
+    - name: MySQL
+      level: 精通
+      years: 3
+    - name: PostgreSQL
+      level: 熟练
+      years: 2
+    - name: 数据库优化
+      level: 精通
+      years: 3
+    nice_to_have_skills:
+    - 大数据平台
+    - TiDB
+    - ClickHouse
+  salary_range:
+    min: 22000
+    max: 38000
+  description: ????????????????????????????????????????
+  benefits:
+  - ????
+  - ????12?
+  - ????
+  - ????
+- id: jd_14
+  title: 运维工程师
+  department: 运维部
+  location: 广州
+  requirements:
+    education:
+      min_degree: 大专
+    experience_years_min: 2
+    must_have_skills:
+    - name: Linux
+      level: 精通
+      years: 2
+    - name: Shell脚本
+      level: 精通
+      years: 2
+    - name: 监控系统
+      level: 熟练
+      years: 1
+    nice_to_have_skills:
+    - Python
+    - Ansible
+    - Docker
+  salary_range:
+    min: 15000
+    max: 25000
+  description: ?? Linux ?????????????????????????????????
+  benefits:
+  - ????
+  - ????
+  - ??
+  - ????
+- id: jd_15
+  title: 技术总监
+  department: 技术部
+  location: 北京
+  requirements:
+    education:
+      min_degree: 本科
+    experience_years_min: 10
+    must_have_skills:
+    - name: 技术管理
+      level: 精通
+      years: 5
+    - name: 团队建设
+      level: 精通
+      years: 5
+    - name: 技术战略
+      level: 精通
+      years: 3
+    nice_to_have_skills:
+    - 上市公司经验
+    - 多站点团队管理
+    - OKR
+  salary_range:
+    min: 70000
+    max: 100000
+  description: ??????????????????????????????????????????????
+  benefits:
+  - ????
+  - ??????
+  - ??
+  - ????20?
+- id: jd_16
+  title: C++系统开发工程师
+  department: 基础架构部
+  location: 南京
+  requirements:
+    education:
+      min_degree: 本科
+    experience_years_min: 5
+    must_have_skills:
+    - name: C++17或以上
+      level: 精通
+      years: 5
+    - name: Linux系统编程
+      level: 精通
+      years: 5
+    - name: 高性能计算
+      level: 熟练
+      years: 3
+    nice_to_have_skills:
+    - Rust
+    - DPDK
+    - RDMA
+  salary_range:
+    min: 35000
+    max: 55000
+  description: ?? C++ ????????Linux ???????????????????????????????
+  benefits:
+  - ????
+  - ??????
+  - ????
+  - ????

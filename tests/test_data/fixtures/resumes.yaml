@@ -125,6 +125,138 @@ resumes:
     work_preference: hybrid
     availability: 1个月
   target_jd: jd_01
+  candidate_info:
+    basic:
+      name: 张三
+      phone: '13800000001'
+      email: resume_01@example.com
+      location: 杭州
+      current_status: 在职-看机会
+    job_intention:
+      expected_title: 高级Java开发工程师
+      expected_city: 杭州
+      expected_salary_range:
+        min: 45000
+        max: 55000
+      availability: 1个月
+    links: {}
+    education:
+    - school: 清华大学
+      degree: 硕士
+      major: 计算机科学与技术
+      start_date: 2014-09
+      end_date: 2017-06
+      gpa: 3.8/4.0
+    - school: 浙江大学
+      degree: 本科
+      major: 软件工程
+      start_date: 2010-09
+      end_date: 2014-06
+      gpa: 3.6/4.0
+    experience:
+    - company: 阿里巴巴
+      title: 高级Java工程师
+      start_date: 2019-06
+      end_date: 至今
+      description: 负责电商核心交易链路，日均千万级订单。主导单体到微服务架构升级
+      achievements:
+      - 主导微服务拆分12个微服务
+      - 设计TCC分布式事务
+      - 双11峰值QPS 50万
+      - 2022事业部优秀工程师
+      team_size: 8
+      tech_stack:
+      - Java
+      - Spring Boot
+      - Spring Cloud
+      - MySQL
+      - Redis
+      - Kafka
+      - Elasticsearch
+      - Docker
+      - Kubernetes
+    - company: 美团
+      title: Java工程师
+      start_date: 2017-07
+      end_date: 2019-05
+      description: 参与骑手智能调度系统，优化配送效率30%
+      achievements:
+      - API响应从200ms降到30ms
+      - Kafka异步化吞吐量提升3倍
+      team_size: 5
+      tech_stack:
+      - Java
+      - Spring
+      - MySQL
+      - Redis
+      - Kafka
+    projects:
+    - name: 电商交易核心微服务架构升级
+      role: 技术负责人
+      duration: 2020-03 至 2021-06
+      description: 单体拆分为订单、支付、库存等12个微服务，零停机灰度迁移
+      tech_stack:
+      - Spring Cloud
+      - K8s
+      - Kafka
+      - Redis
+      highlights:
+      - 零停机迁移
+      - 可用性99.99%
+    skills:
+    - name: Java
+      level: 精通
+      years: 9
+    - name: Spring Boot
+      level: 精通
+      years: 7
+    - name: Spring Cloud
+      level: 精通
+      years: 5
+    - name: MySQL
+      level: 精通
+      years: 9
+    - name: Redis
+      level: 精通
+      years: 7
+    - name: Kafka
+      level: 熟练
+      years: 5
+    - name: Docker
+      level: 熟练
+      years: 5
+    - name: Kubernetes
+      level: 了解
+      years: 3
+    - name: 微服务架构
+      level: 精通
+      years: 5
+    - name: 高并发
+      level: 精通
+      years: 7
+    certifications:
+    - name: Oracle Java SE 8 Certified Professional
+      issuing_org: Oracle
+      year: 2018
+    - name: AWS Solutions Architect Associate
+      issuing_org: Amazon
+      year: 2021
+    - name: PMP项目管理认证
+      issuing_org: PMI
+      year: 2022
+    languages:
+    - language: 中文
+      proficiency: 母语
+    - language: 英文
+      proficiency: 读写
+    additional:
+      self_evaluation: 张三??Java?Spring Boot?Spring Cloud?MySQL?????????阿里巴巴?美团????????高级Java开发工程师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_01
+    source: fixture
+  test_meta:
+    scenario: 资深Java工程师 — 阿里5年核心链路经验，高匹配
 - id: resume_02
   profile: 初级Python工程师 — 字节2年经验，经验年限不足
   basic:
@@ -202,6 +334,90 @@ resumes:
     work_preference: onsite
     availability: 2周
   target_jd: jd_02
+  candidate_info:
+    basic:
+      name: 李四
+      phone: '13800000002'
+      email: resume_02@example.com
+      location: 北京
+      current_status: 在职-看机会
+    job_intention:
+      expected_title: 初级Python后端开发
+      expected_city: 北京
+      expected_salary_range:
+        min: 20000
+        max: 25000
+      availability: 2周
+    links: {}
+    education:
+    - school: 北京大学
+      degree: 本科
+      major: 软件工程
+      start_date: 2020-09
+      end_date: 2024-06
+      gpa: 3.4/4.0
+    experience:
+    - company: 字节跳动
+      title: Python后端工程师
+      start_date: 2024-07
+      end_date: 至今
+      description: 参与内部数据平台开发，Django+FastAPI
+      achievements:
+      - 独立完成3个微服务API模块
+      - 自动化测试覆盖率85%
+      team_size: 6
+      tech_stack:
+      - Python
+      - Django
+      - FastAPI
+      - PostgreSQL
+      - Redis
+      - Docker
+    projects:
+    - name: 内部数据查询平台API
+      role: 后端开发
+      duration: 2024-09 至 2025-03
+      description: FastAPI构建内部数据查询接口
+      tech_stack:
+      - FastAPI
+      - PostgreSQL
+      - Redis
+      highlights:
+      - 响应<50ms
+      - 日均10万请求
+    skills:
+    - name: Python
+      level: 熟练
+      years: 3
+    - name: Django
+      level: 熟练
+      years: 2
+    - name: FastAPI
+      level: 熟练
+      years: 1
+    - name: PostgreSQL
+      level: 熟练
+      years: 2
+    - name: Redis
+      level: 了解
+      years: 1
+    - name: Docker
+      level: 了解
+      years: 1
+    certifications: []
+    languages:
+    - language: 中文
+      proficiency: 母语
+    - language: 英文
+      proficiency: 读写
+    additional:
+      self_evaluation: 李四??Python?Django?FastAPI?PostgreSQL?????????字节跳动????????初级Python后端开发????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_02
+    source: fixture
+  test_meta:
+    scenario: 初级Python工程师 — 字节2年经验，经验年限不足
 - id: resume_03
   profile: 金融转行者 — 2年银行经验，自学Python转行IT，技能严重不匹配
   basic:
@@ -269,6 +485,80 @@ resumes:
     work_preference: onsite
     availability: 立即
   target_jd: jd_04
+  candidate_info:
+    basic:
+      name: 王五
+      phone: '13800000003'
+      email: resume_03@example.com
+      location: 上海
+      current_status: 离职-找工作
+    job_intention:
+      expected_title: 数据分析师
+      expected_city: 上海
+      expected_salary_range:
+        min: 12000
+        max: 18000
+      availability: 立即
+    links: {}
+    education:
+    - school: 上海财经大学
+      degree: 本科
+      major: 金融学
+      start_date: 2016-09
+      end_date: 2020-06
+      gpa: 3.2/4.0
+    experience:
+    - company: 中国工商银行
+      title: 风控分析师
+      start_date: 2020-07
+      end_date: 2022-12
+      description: 信贷风控模型数据分析与报告生成
+      achievements:
+      - Python自动化月报节省80%时间
+      - 风控模型特征工程参与
+      team_size: 12
+      tech_stack:
+      - Python
+      - SQL
+      - Excel
+    projects:
+    - name: 信贷风控报表自动化
+      role: 独立开发
+      duration: 2021-06 至 2021-12
+      description: Python+pandas将手动报表转为自动
+      tech_stack:
+      - Python
+      - pandas
+      - SQL
+      highlights:
+      - 效率提升80%
+    skills:
+    - name: Python
+      level: 了解
+      years: 1
+    - name: SQL
+      level: 熟练
+      years: 2
+    - name: 数据分析
+      level: 熟练
+      years: 2
+    certifications:
+    - name: CFA Level 1
+      issuing_org: CFA Institute
+      year: 2021
+    languages:
+    - language: 中文
+      proficiency: 母语
+    - language: 英文
+      proficiency: 流利
+    additional:
+      self_evaluation: 王五??Python?SQL?数据分析?????????中国工商银行????????数据分析师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_04
+    source: fixture
+  test_meta:
+    scenario: 金融转行者 — 2年银行经验，自学Python转行IT，技能严重不匹配
 - id: resume_04
   profile: 全栈JS工程师 — React+Node.js，无Java/Python后端经验
   basic:
@@ -330,6 +620,74 @@ resumes:
     work_preference: hybrid
     availability: 1个月
   target_jd: jd_05
+  candidate_info:
+    basic:
+      name: 赵六
+      phone: '13800000004'
+      email: resume_04@example.com
+      location: 深圳
+      current_status: 在职
+    job_intention:
+      expected_title: 前端React开发工程师
+      expected_city: 深圳
+      expected_salary_range:
+        min: 38000
+        max: 45000
+      availability: 1个月
+    links: {}
+    education:
+    - school: 华中科技大学
+      degree: 本科
+      major: 电子信息工程
+      start_date: 2017-09
+      end_date: 2021-06
+    experience:
+    - company: 腾讯
+      title: 前端开发工程师
+      start_date: 2021-07
+      end_date: 至今
+      description: 腾讯文档前端架构，React+TypeScript
+      achievements:
+      - 主导微前端架构迁移
+      - 首屏加载减少40%
+      team_size: 10
+      tech_stack:
+      - React
+      - TypeScript
+      - Node.js
+      - Webpack
+      - Jest
+    projects: []
+    skills:
+    - name: React
+      level: 精通
+      years: 5
+    - name: TypeScript
+      level: 精通
+      years: 4
+    - name: Node.js
+      level: 熟练
+      years: 3
+    - name: JavaScript
+      level: 精通
+      years: 5
+    - name: CSS
+      level: 精通
+      years: 5
+    certifications: []
+    languages:
+    - language: 中文
+      proficiency: 母语
+    - language: 英文
+      proficiency: 读写
+    additional:
+      self_evaluation: 赵六??React?TypeScript?Node.js?JavaScript?????????腾讯????????前端React开发工程师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_05
+    source: fixture
+  test_meta:
+    scenario: 全栈JS工程师 — React+Node.js，无Java/Python后端经验
 - id: resume_05
   profile: 清华应届硕士 — 教育优秀但零工作经验
   basic:
@@ -405,6 +763,88 @@ resumes:
     work_preference: onsite
     availability: 2026年7月
   target_jd: jd_09
+  candidate_info:
+    basic:
+      name: 孙七
+      phone: '13800000005'
+      email: resume_05@example.com
+      location: 北京
+      current_status: 应届毕业生
+    job_intention:
+      expected_title: 全栈工程师
+      expected_city: 北京
+      expected_salary_range:
+        min: 18000
+        max: 25000
+      availability: 2026年7月
+    links: {}
+    education:
+    - school: 清华大学
+      degree: 硕士
+      major: 计算机科学与技术
+      start_date: 2023-09
+      end_date: 2026-06
+      gpa: 3.9/4.0
+    - school: 北京大学
+      degree: 本科
+      major: 计算机科学与技术
+      start_date: 2019-09
+      end_date: 2023-06
+      gpa: 3.7/4.0
+    experience: []
+    projects:
+    - name: 基于GNN的代码缺陷预测
+      role: 独立研究
+      duration: 2024-09 至 2025-06
+      description: 硕士论文课题，使用Graph Neural Network预测代码缺陷
+      tech_stack:
+      - Python
+      - PyTorch
+      - DGL
+      highlights:
+      - 发表CCF-B论文
+    - name: 分布式缓存系统实现
+      role: 课程项目
+      duration: 2024-03 至 2024-06
+      description: 基于Raft一致性协议实现分布式KV缓存
+      tech_stack:
+      - C++
+      - gRPC
+      highlights:
+      - 通过Jepsen测试
+    skills:
+    - name: Python
+      level: 熟练
+      years: 4
+    - name: Java
+      level: 熟练
+      years: 3
+    - name: C++
+      level: 了解
+      years: 2
+    - name: PyTorch
+      level: 熟练
+      years: 2
+    - name: MySQL
+      level: 了解
+      years: 1
+    - name: Git
+      level: 熟练
+      years: 3
+    certifications: []
+    languages:
+    - language: 中文
+      proficiency: 母语
+    - language: 英文
+      proficiency: 流利
+    additional:
+      self_evaluation: 孙七??Python?Java?C++?PyTorch?????????????????????全栈工程师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_09
+    source: fixture
+  test_meta:
+    scenario: 清华应届硕士 — 教育优秀但零工作经验
 - id: resume_06
   profile: 资深技术架构师 — 10年+经验，阿里云+华为，能力溢出
   basic:
@@ -487,6 +927,94 @@ resumes:
     work_preference: hybrid
     availability: 2个月
   target_jd: jd_06
+  candidate_info:
+    basic:
+      name: 周八
+      phone: '13800000006'
+      email: resume_06@example.com
+      location: 深圳
+      current_status: 在职
+    job_intention:
+      expected_title: DevOps工程师
+      expected_city: 杭州
+      expected_salary_range:
+        min: 80000
+        max: 100000
+      availability: 2个月
+    links: {}
+    education:
+    - school: 上海交通大学
+      degree: 本科
+      major: 计算机科学与技术
+      start_date: 2006-09
+      end_date: 2010-06
+    experience:
+    - company: 阿里云
+      title: 首席架构师
+      start_date: 2019-01
+      end_date: 至今
+      description: 负责云原生PaaS平台整体架构设计，管理30+人架构团队
+      achievements:
+      - 设计Serverless平台月活100万+开发者
+      - 降低基础设施成本40%
+      team_size: 35
+      tech_stack:
+      - Java
+      - Go
+      - K8s
+      - Service Mesh
+      - Serverless
+    - company: 华为
+      title: 高级技术专家
+      start_date: 2014-03
+      end_date: 2018-12
+      description: 负责5G核心网NFV平台架构
+      achievements:
+      - 主导NFV平台从0到1
+      - 支撑全球30+运营商部署
+      team_size: 20
+      tech_stack:
+      - C++
+      - OpenStack
+      - SDN
+      - NFV
+    projects: []
+    skills:
+    - name: Java
+      level: 精通
+      years: 12
+    - name: Go
+      level: 精通
+      years: 5
+    - name: C++
+      level: 熟练
+      years: 5
+    - name: Kubernetes
+      level: 精通
+      years: 6
+    - name: 分布式系统
+      level: 精通
+      years: 10
+    - name: 团队管理
+      level: 精通
+      years: 7
+    certifications:
+    - name: CNCF Certified Kubernetes Administrator
+      issuing_org: CNCF
+      year: 2020
+    languages:
+    - language: 中文
+      proficiency: 母语
+    - language: 英文
+      proficiency: 流利
+    additional:
+      self_evaluation: 周八??Java?Go?C++?Kubernetes?????????阿里云?华为????????DevOps工程师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_06
+    source: fixture
+  test_meta:
+    scenario: 资深技术架构师 — 10年+经验，阿里云+华为，能力溢出
 - id: resume_07
   profile: 海归AI博士 — CMU PhD，PyTorch专家，跨领域看Java机会
   basic:
@@ -561,6 +1089,87 @@ resumes:
     work_preference: hybrid
     availability: 1个月
   target_jd: jd_07
+  candidate_info:
+    basic:
+      name: 吴九
+      phone: '13800000007'
+      email: resume_07@example.com
+      location: 上海
+      current_status: 在职-看机会
+    job_intention:
+      expected_title: AI算法工程师
+      expected_city: 北京
+      expected_salary_range:
+        min: 60000
+        max: 80000
+      availability: 1个月
+    links: {}
+    education:
+    - school: Carnegie Mellon University
+      degree: 博士
+      major: Machine Learning
+      start_date: 2018-09
+      end_date: 2023-06
+    - school: 浙江大学
+      degree: 本科
+      major: 计算机科学与技术
+      start_date: 2014-09
+      end_date: 2018-06
+    experience:
+    - company: Google Research
+      title: Research Scientist
+      start_date: 2023-07
+      end_date: 至今
+      description: 大模型训练效率优化研究
+      achievements:
+      - 发表NeurIPS/ICML论文3篇
+      - 将训练效率提升60%
+      team_size: 8
+      tech_stack:
+      - Python
+      - PyTorch
+      - JAX
+      - TPU
+    projects:
+    - name: Efficient LLM Fine-tuning
+      role: 核心研究者
+      duration: 2024-03 至 2024-12
+      description: 提出LoRA变体将微调成本降低80%
+      tech_stack:
+      - PyTorch
+      - HuggingFace
+      highlights:
+      - NeurIPS 2024 accepted
+    skills:
+    - name: Python
+      level: 精通
+      years: 8
+    - name: PyTorch
+      level: 精通
+      years: 5
+    - name: 机器学习
+      level: 精通
+      years: 7
+    - name: C++
+      level: 熟练
+      years: 4
+    - name: Java
+      level: 了解
+      years: 1
+    certifications: []
+    languages:
+    - language: 中文
+      proficiency: 母语
+    - language: 英文
+      proficiency: 流利
+    additional:
+      self_evaluation: 吴九??Python?PyTorch?机器学习?C++?????????Google Research????????AI算法工程师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_07
+    source: fixture
+  test_meta:
+    scenario: 海归AI博士 — CMU PhD，PyTorch专家，跨领域看Java机会
 - id: resume_08
   profile: 国企IT主管 — 42岁，15年Oracle/WebLogic，技术栈陈旧
   basic:
@@ -629,6 +1238,81 @@ resumes:
     work_preference: onsite
     availability: 1个月
   target_jd: jd_13
+  candidate_info:
+    basic:
+      name: 郑十
+      phone: '13800000008'
+      email: resume_08@example.com
+      location: 武汉
+      current_status: 在职
+    job_intention:
+      expected_title: 数据库DBA
+      expected_city: 杭州
+      expected_salary_range:
+        min: 18000
+        max: 25000
+      availability: 1个月
+    links: {}
+    education:
+    - school: 华中科技大学
+      degree: 本科
+      major: 信息管理
+      start_date: 2002-09
+      end_date: 2006-06
+    experience:
+    - company: 中国电信
+      title: IT系统主管
+      start_date: 2011-07
+      end_date: 至今
+      description: 负责内部业务支撑系统的运维和小型开发
+      achievements:
+      - 稳定运行10年无重大事故
+      - 管理5人IT团队
+      team_size: 5
+      tech_stack:
+      - Oracle
+      - WebLogic
+      - Struts
+      - Java 6
+      - Shell
+    - company: 某国企软件公司
+      title: Java开发工程师
+      start_date: 2006-07
+      end_date: 2011-06
+      description: 电信计费系统开发维护
+      tech_stack:
+      - Java
+      - Oracle
+      - JSP
+    projects: []
+    skills:
+    - name: Oracle
+      level: 精通
+      years: 15
+    - name: Java
+      level: 熟练
+      years: 10
+    - name: Shell
+      level: 熟练
+      years: 10
+    - name: SQL
+      level: 精通
+      years: 15
+    - name: Linux管理
+      level: 熟练
+      years: 10
+    certifications: []
+    languages:
+    - language: 中文
+      proficiency: 母语
+    additional:
+      self_evaluation: 郑十??Oracle?Java?Shell?SQL?????????中国电信?某国企软件公司????????数据库DBA????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_13
+    source: fixture
+  test_meta:
+    scenario: 国企IT主管 — 42岁，15年Oracle/WebLogic，技术栈陈旧
 - id: resume_09
   profile: 频繁跳槽者 — 26岁，5年4家公司，稳定性风险
   basic:
@@ -693,6 +1377,77 @@ resumes:
     work_preference: hybrid
     availability: 立即
   target_jd: jd_01
+  candidate_info:
+    basic:
+      name: 冯十一
+      phone: '13800000009'
+      email: resume_09@example.com
+      location: 杭州
+      current_status: 在职
+    job_intention:
+      expected_title: 高级Java开发工程师
+      expected_city: 杭州
+      expected_salary_range:
+        min: 25000
+        max: 30000
+      availability: 立即
+    links: {}
+    education:
+    - school: 南京大学
+      degree: 本科
+      major: 计算机科学与技术
+      start_date: 2018-09
+      end_date: 2022-06
+    experience:
+    - company: 某创业公司D
+      title: 后端开发
+      start_date: 2025-06
+      end_date: 至今
+      description: 负责支付模块开发
+      achievements: []
+      team_size: 3
+      tech_stack:
+      - Java
+      - Spring Boot
+    - company: 某中型公司C
+      title: Java开发
+      start_date: 2024-01
+      end_date: 2025-05
+      description: 参与CRM系统开发
+      team_size: 10
+    - company: 某外包公司B
+      title: Java开发
+      start_date: 2022-10
+      end_date: 2023-12
+      description: 银行外包项目
+    - company: 某创业公司A
+      title: 实习Java开发
+      start_date: 2022-07
+      end_date: 2022-09
+      description: 暑期实习
+    projects: []
+    skills:
+    - name: Java
+      level: 熟练
+      years: 4
+    - name: Spring Boot
+      level: 熟练
+      years: 3
+    - name: MySQL
+      level: 熟练
+      years: 4
+    certifications: []
+    languages:
+    - language: 中文
+      proficiency: 母语
+    additional:
+      self_evaluation: 冯十一??Java?Spring Boot?MySQL?????????某创业公司D?某中型公司C????????高级Java开发工程师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_01
+    source: fixture
+  test_meta:
+    scenario: 频繁跳槽者 — 26岁，5年4家公司，稳定性风险
 - id: resume_10
   profile: 资深C++工程师 — 45岁，15年华为/中兴，嵌入式系统
   basic:
@@ -770,6 +1525,90 @@ resumes:
     work_preference: onsite
     availability: 1个月
   target_jd: jd_16
+  candidate_info:
+    basic:
+      name: 陈十二
+      phone: '13800000010'
+      email: resume_10@example.com
+      location: 南京
+      current_status: 在职
+    job_intention:
+      expected_title: C++系统开发工程师
+      expected_city: 南京
+      expected_salary_range:
+        min: 50000
+        max: 60000
+      availability: 1个月
+    links: {}
+    education:
+    - school: 东南大学
+      degree: 硕士
+      major: 通信工程
+      start_date: 2003-09
+      end_date: 2006-06
+    - school: 南京邮电大学
+      degree: 本科
+      major: 通信工程
+      start_date: 1999-09
+      end_date: 2003-06
+    experience:
+    - company: 华为
+      title: C++高级工程师
+      start_date: 2011-03
+      end_date: 至今
+      description: 5G基站底层协议栈开发与优化
+      achievements:
+      - 优化协议栈内存占用30%
+      - 主导3项技术专利
+      team_size: 15
+      tech_stack:
+      - C++
+      - C
+      - RTOS
+      - DSP
+    - company: 中兴通讯
+      title: C++工程师
+      start_date: 2006-07
+      end_date: 2011-02
+      description: 3G基站软件开发
+      tech_stack:
+      - C++
+      - C
+      - VxWorks
+    projects: []
+    skills:
+    - name: C++
+      level: 精通
+      years: 19
+    - name: C
+      level: 精通
+      years: 19
+    - name: 嵌入式系统
+      level: 精通
+      years: 15
+    - name: Linux内核
+      level: 熟练
+      years: 10
+    - name: Python
+      level: 了解
+      years: 2
+    certifications:
+    - name: 华为HCIP认证
+      issuing_org: 华为
+      year: 2018
+    languages:
+    - language: 中文
+      proficiency: 母语
+    - language: 英文
+      proficiency: 读写
+    additional:
+      self_evaluation: 陈十二??C++?C?嵌入式系统?Linux内核?????????华为?中兴通讯????????C++系统开发工程师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_16
+    source: fixture
+  test_meta:
+    scenario: 资深C++工程师 — 45岁，15年华为/中兴，嵌入式系统
 - id: resume_11
   profile: 职业空窗期 — 30岁，离职2年回归，之前网易Java开发
   basic:
@@ -827,6 +1666,69 @@ resumes:
     availability: 立即
     notes: 2022年因家庭原因离职照顾老人，2024年开始重新找工作
   target_jd: jd_11
+  candidate_info:
+    basic:
+      name: 褚十三
+      phone: '13800000011'
+      email: resume_11@example.com
+      location: 广州
+      current_status: 离职-找工作
+    job_intention:
+      expected_title: 测试开发工程师
+      expected_city: 杭州
+      expected_salary_range:
+        min: 25000
+        max: 35000
+      availability: 立即
+    links: {}
+    education:
+    - school: 华南理工大学
+      degree: 本科
+      major: 软件工程
+      start_date: 2014-09
+      end_date: 2018-06
+    experience:
+    - company: 网易
+      title: Java开发工程师
+      start_date: 2018-07
+      end_date: 2022-03
+      description: 负责网易云音乐推荐后台
+      achievements:
+      - 将推荐API延迟从100ms优化到30ms
+      - 支持日活千万用户
+      team_size: 12
+      tech_stack:
+      - Java
+      - Spring Boot
+      - MySQL
+      - Redis
+      - RabbitMQ
+    projects: []
+    skills:
+    - name: Java
+      level: 熟练
+      years: 4
+    - name: Spring Boot
+      level: 熟练
+      years: 4
+    - name: MySQL
+      level: 熟练
+      years: 4
+    - name: Redis
+      level: 熟练
+      years: 3
+    certifications: []
+    languages:
+    - language: 中文
+      proficiency: 母语
+    additional:
+      self_evaluation: 褚十三??Java?Spring Boot?MySQL?Redis?????????网易????????测试开发工程师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_11
+    source: fixture
+  test_meta:
+    scenario: 职业空窗期 — 30岁，离职2年回归，之前网易Java开发
 - id: resume_12
   profile: 外包背景 — 25岁，中软国际→华为外包，想进甲方
   basic:
@@ -880,6 +1782,66 @@ resumes:
     work_preference: onsite
     availability: 1个月
   target_jd: jd_01
+  candidate_info:
+    basic:
+      name: 卫十四
+      phone: '13800000012'
+      email: resume_12@example.com
+      location: 深圳
+      current_status: 在职
+    job_intention:
+      expected_title: 高级Java开发工程师
+      expected_city: 杭州
+      expected_salary_range:
+        min: 15000
+        max: 20000
+      availability: 1个月
+    links: {}
+    education:
+    - school: 广州大学
+      degree: 本科
+      major: 计算机科学与技术
+      start_date: 2019-09
+      end_date: 2023-06
+    experience:
+    - company: 中软国际(外派华为)
+      title: Java开发
+      start_date: 2023-07
+      end_date: 至今
+      description: 华为内部工具系统开发维护
+      achievements:
+      - 独立负责3个模块的日常迭代
+      team_size: 20
+      tech_stack:
+      - Java
+      - Spring Boot
+      - MySQL
+    projects: []
+    skills:
+    - name: Java
+      level: 熟练
+      years: 3
+    - name: Spring Boot
+      level: 熟练
+      years: 2
+    - name: MySQL
+      level: 熟练
+      years: 3
+    - name: Git
+      level: 熟练
+      years: 3
+    certifications: []
+    languages:
+    - language: 中文
+      proficiency: 母语
+    additional:
+      self_evaluation: 卫十四??Java?Spring Boot?MySQL?Git?????????中软国际(外派华为)????????高级Java开发工程师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_01
+    source: fixture
+  test_meta:
+    scenario: 外包背景 — 25岁，中软国际→华为外包，想进甲方
 - id: resume_13
   profile: 创业失败CTO — 34岁，从CTO回到IC，职位降级
   basic:
@@ -958,6 +1920,90 @@ resumes:
     availability: 立即
     notes: 创业失败后回归工程师岗位，不排斥降级
   target_jd: jd_09
+  candidate_info:
+    basic:
+      name: 蒋十五
+      phone: '13800000013'
+      email: resume_13@example.com
+      location: 北京
+      current_status: 离职-找工作
+    job_intention:
+      expected_title: 全栈工程师
+      expected_city: 北京
+      expected_salary_range:
+        min: 45000
+        max: 60000
+      availability: 立即
+    links: {}
+    education:
+    - school: 北京航空航天大学
+      degree: 硕士
+      major: 计算机科学与技术
+      start_date: 2013-09
+      end_date: 2016-06
+    experience:
+    - company: 某AI创业公司(已关闭)
+      title: 联合创始人/CTO
+      start_date: 2021-01
+      end_date: 2025-06
+      description: 带领20人技术团队从0到1搭建SaaS产品，因融资失败关闭
+      achievements:
+      - 产品从0到5000付费用户
+      - 搭建完整技术栈和团队
+      team_size: 20
+      tech_stack:
+      - Python
+      - FastAPI
+      - React
+      - PostgreSQL
+      - AWS
+    - company: 美团
+      title: 高级Java工程师
+      start_date: 2016-07
+      end_date: 2020-12
+      description: 参与外卖配送调度系统
+      achievements:
+      - 调度算法优化提升配送效率15%
+      team_size: 8
+      tech_stack:
+      - Java
+      - Spring
+      - MySQL
+      - Redis
+    projects: []
+    skills:
+    - name: Java
+      level: 精通
+      years: 8
+    - name: Python
+      level: 熟练
+      years: 4
+    - name: Spring Boot
+      level: 精通
+      years: 6
+    - name: MySQL
+      level: 精通
+      years: 8
+    - name: 团队管理
+      level: 熟练
+      years: 5
+    - name: SaaS架构
+      level: 精通
+      years: 4
+    certifications: []
+    languages:
+    - language: 中文
+      proficiency: 母语
+    - language: 英文
+      proficiency: 读写
+    additional:
+      self_evaluation: 蒋十五??Java?Python?Spring Boot?MySQL?????????某AI创业公司(已关闭)?美团????????全栈工程师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_09
+    source: fixture
+  test_meta:
+    scenario: 创业失败CTO — 34岁，从CTO回到IC，职位降级
 - id: resume_14
   profile: 只接受远程 — 29岁，资深Go后端，拒绝搬迁
   basic:
@@ -1033,6 +2079,87 @@ resumes:
     availability: 1个月
     notes: 家在成都，不接受搬迁。只考虑全远程岗位
   target_jd: jd_06
+  candidate_info:
+    basic:
+      name: 沈十六
+      phone: '13800000014'
+      email: resume_14@example.com
+      location: 成都
+      current_status: 在职
+    job_intention:
+      expected_title: DevOps工程师
+      expected_city: 杭州
+      expected_salary_range:
+        min: 38000
+        max: 45000
+      availability: 1个月
+    links: {}
+    education:
+    - school: 电子科技大学
+      degree: 本科
+      major: 软件工程
+      start_date: 2015-09
+      end_date: 2019-06
+    experience:
+    - company: 字节跳动
+      title: Go后端工程师
+      start_date: 2021-03
+      end_date: 至今
+      description: 飞书日历后台服务开发
+      achievements:
+      - 日历服务QPS优化5倍
+      - 主导国际化架构改造
+      team_size: 10
+      tech_stack:
+      - Go
+      - gRPC
+      - MySQL
+      - Redis
+      - Kafka
+      - K8s
+    - company: 美团
+      title: 后端开发工程师
+      start_date: 2019-07
+      end_date: 2021-02
+      description: 到店业务后台
+      tech_stack:
+      - Java
+      - Spring
+      - MySQL
+    projects: []
+    skills:
+    - name: Go
+      level: 精通
+      years: 5
+    - name: Java
+      level: 熟练
+      years: 3
+    - name: Kubernetes
+      level: 熟练
+      years: 3
+    - name: MySQL
+      level: 精通
+      years: 6
+    - name: Redis
+      level: 熟练
+      years: 5
+    - name: Kafka
+      level: 熟练
+      years: 3
+    certifications: []
+    languages:
+    - language: 中文
+      proficiency: 母语
+    - language: 英文
+      proficiency: 读写
+    additional:
+      self_evaluation: 沈十六??Go?Java?Kubernetes?MySQL?????????字节跳动?美团????????DevOps工程师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_06
+    source: fixture
+  test_meta:
+    scenario: 只接受远程 — 29岁，资深Go后端，拒绝搬迁
 - id: resume_15
   profile: 海归英语强中文弱 — 28岁，US硕士，技术英文术语好但中文表达弱
   basic:
@@ -1105,6 +2232,84 @@ resumes:
     availability: 1个月
     notes: 小学移居美国，中文能说但技术术语偏好英文。国内求职
   target_jd: jd_08
+  candidate_info:
+    basic:
+      name: 韩十七
+      phone: '13800000015'
+      email: resume_15@example.com
+      location: 上海
+      current_status: 在职
+    job_intention:
+      expected_title: 技术产品经理
+      expected_city: 上海
+      expected_salary_range:
+        min: 48000
+        max: 60000
+      availability: 1个月
+    links: {}
+    education:
+    - school: Stanford University
+      degree: 硕士
+      major: Computer Science
+      start_date: 2021-09
+      end_date: 2023-06
+    - school: 复旦大学
+      degree: 本科
+      major: 软件工程
+      start_date: 2017-09
+      end_date: 2021-06
+    experience:
+    - company: Microsoft
+      title: SDE II
+      start_date: 2023-08
+      end_date: 至今
+      description: Azure云服务后端开发
+      achievements:
+      - 优化API gateway延迟20%
+      team_size: 8
+      tech_stack:
+      - C#
+      - .NET
+      - Azure
+      - Cosmos DB
+      - Kubernetes
+    projects: []
+    skills:
+    - name: C#
+      level: 精通
+      years: 3
+    - name: Java
+      level: 熟练
+      years: 4
+    - name: Python
+      level: 熟练
+      years: 3
+    - name: Docker
+      level: 熟练
+      years: 3
+    - name: Kubernetes
+      level: 熟练
+      years: 2
+    - name: Azure
+      level: 熟练
+      years: 3
+    certifications:
+    - name: Azure Solutions Architect
+      issuing_org: Microsoft
+      year: 2024
+    languages:
+    - language: 中文
+      proficiency: 流利
+    - language: 英文
+      proficiency: 母语
+    additional:
+      self_evaluation: 韩十七??C#?Java?Python?Docker?????????Microsoft????????技术产品经理????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_08
+    source: fixture
+  test_meta:
+    scenario: 海归英语强中文弱 — 28岁，US硕士，技术英文术语好但中文表达弱
 - id: resume_16
   profile: 薪资倒挂 — 31岁，当前55K申请45K封顶岗位
   basic:
@@ -1182,3 +2387,85 @@ resumes:
     availability: 1个月
     notes: 当前薪资已超很多JD上限。愿意接受平薪甚至小幅降薪换更好的平台
   target_jd: jd_03
+  candidate_info:
+    basic:
+      name: 杨十八
+      phone: '13800000016'
+      email: resume_16@example.com
+      location: 北京
+      current_status: 在职
+    job_intention:
+      expected_title: 技术架构师
+      expected_city: 深圳
+      expected_salary_range:
+        min: 50000
+        max: 60000
+      availability: 1个月
+    links: {}
+    education:
+    - school: 北京邮电大学
+      degree: 硕士
+      major: 计算机科学与技术
+      start_date: 2016-09
+      end_date: 2019-06
+    experience:
+    - company: 字节跳动
+      title: 高级Java工程师
+      start_date: 2021-06
+      end_date: 至今
+      description: 抖音电商推荐系统后台
+      achievements:
+      - 推荐系统tob服务QPS优化10倍
+      - 主导6人小组技术攻坚
+      team_size: 6
+      tech_stack:
+      - Java
+      - Spring Boot
+      - C++
+      - Redis
+      - Kafka
+      - Flink
+    - company: 京东
+      title: Java工程师
+      start_date: 2019-07
+      end_date: 2021-05
+      description: 京东物流仓储系统
+      tech_stack:
+      - Java
+      - Spring
+      - MySQL
+      - Redis
+    projects: []
+    skills:
+    - name: Java
+      level: 精通
+      years: 7
+    - name: C++
+      level: 熟练
+      years: 4
+    - name: Spring Boot
+      level: 精通
+      years: 7
+    - name: Redis
+      level: 精通
+      years: 6
+    - name: Kafka
+      level: 精通
+      years: 5
+    - name: Flink
+      level: 熟练
+      years: 3
+    certifications: []
+    languages:
+    - language: 中文
+      proficiency: 母语
+    - language: 英文
+      proficiency: 读写
+    additional:
+      self_evaluation: 杨十八??Java?C++?Spring Boot?Redis?????????字节跳动?京东????????技术架构师????JD???????????
+      awards: []
+  jd_binding:
+    jd_id: jd_03
+    source: fixture
+  test_meta:
+    scenario: 薪资倒挂 — 31岁，当前55K申请45K封顶岗位
