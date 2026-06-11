@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 BOSS 直聘招聘人事 Agent（`boss-recruitment-agent`）—— 模拟 BOSS 直聘 HR 招聘官的 AI Agent，基于 **v3 单 Agent 技能运行时（Python + LLM Tool-Use）**。Python ≥3.11，`src/` 布局，领域语言为中文。当前对接均为 Mock（无真实 BOSS API）。
 

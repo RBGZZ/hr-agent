@@ -1,9 +1,13 @@
 ---
-name: "OPSX: Sync"
-description: Sync delta specs from a change to main specs
-category: Workflow
-tags: [workflow, specs, experimental]
+name: "source-command-opsx-sync"
+description: "Sync delta specs from a change to main specs"
 ---
+
+# source-command-opsx-sync
+
+Use this skill when the user asks to run the migrated source command `opsx-sync`.
+
+## Command Template
 
 Sync delta specs from a change to main specs.
 
