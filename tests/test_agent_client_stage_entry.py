@@ -86,3 +86,38 @@ async def test_agent_client_runs_pre_interview_entry_after_screen_pass():
     }
     turn_done = [event for event in ws.events if event["type"] == "turn_done"]
     assert [event["skill"] for event in turn_done] == ["screen", "pre_interview"]
+
+
+@pytest.mark.asyncio
+async def test_agent_client_binds_jd_context_before_turn(tmp_path):
+    from agent_client.main import AgentClient
+    from runtime.agent import Event
+    from runtime.session_manager import SessionManager
+
+    class FakeAgent:
+        async def turn(self, state, event):
+            assert state.profile["jd"]["id"] == "jd_01"
+            return state, {
+                "outcome": "stay",
+                "reply": "",
+                "skill": "screen",
+                "prior_stage": "screen",
+                "next_stage": "screen",
+                "tool_calls": [],
+                "work_log": [],
+            }
+
+    client = AgentClient.__new__(AgentClient)
+    client.sessions = SessionManager(root=tmp_path)
+    client.agent = FakeAgent()
+
+    async def fake_emit_log(ws, cid, kind, label, payload=None):
+        return None
+
+    client.emit_log = fake_emit_log
+    ws = FakeWebSocket()
+
+    state, result = await client._run_turn(ws, "resume_01", Event("candidate_msg", {"jd_id": "jd_01"}))
+
+    assert state.profile["jd"]["title"] == "高级Java开发工程师"
+    assert result["outcome"] == "stay"

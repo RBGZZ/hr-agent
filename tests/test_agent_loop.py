@@ -199,3 +199,52 @@ async def test_agent_turn_prepends_stage_selection_work_log():
         "event_type": "candidate_msg",
     }
     assert result["work_log"][1]["kind"] == "loop_start"
+
+
+@pytest.mark.asyncio
+async def test_agent_turn_injects_structured_jd_info_from_profile(monkeypatch):
+    from runtime.agent import Agent, Event
+    from runtime.session_store import SessionState
+
+    captured = {}
+
+    async def fake_run_skill(skill, ctx, provider, tools, allowed_tools, required_tools, http_executor=None):
+        captured["ctx"] = ctx
+        return {"outcome": "stay", "reply": "", "work_log": [], "tool_calls": []}
+
+    class Skills:
+        def for_stage(self, stage):
+            return Skill(name="screen", description="", allowed_tools=[], required_tools=[], body="screen")
+
+        def shared_references(self):
+            return {}
+
+    monkeypatch.setattr("runtime.agent.run_skill", fake_run_skill)
+
+    state = SessionState(
+        candidate_id="resume_01",
+        current_stage="screen",
+        profile={
+            "jd": {
+                "id": "jd_01",
+                "title": "高级Java开发工程师",
+                "location": "杭州",
+                "salary_range": {"min": 30000, "max": 45000},
+                "requirements": {"experience_years_min": 5},
+                "description": "负责电商核心交易链路",
+                "benefits": ["五险一金"],
+            }
+        },
+    )
+    agent = Agent(Skills(), provider=None, tools=None, has_resume_fn=lambda s: True)
+
+    await agent.turn(state, Event(type="candidate_msg", payload={"jd_id": "jd_01"}))
+
+    jd_info = captured["ctx"]["jd_info"]
+    assert jd_info["id"] == "jd_01"
+    assert jd_info["title"] == "高级Java开发工程师"
+    assert jd_info["location"] == "杭州"
+    assert jd_info["salary_range"]["min"] == 30000
+    assert jd_info["requirements"]["experience_years_min"] == 5
+    assert jd_info["description"]
+    assert jd_info["benefits"]

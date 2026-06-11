@@ -12,6 +12,7 @@ if src_dir not in sys.path:
     sys.path.insert(0, src_dir)
 
 from runtime.agent import Agent, Event
+from runtime.jd_context import ensure_jd_context
 from runtime.session_manager import SessionManager
 from skills.loader import default_registry
 from graph.provider import get_llm_provider
@@ -111,6 +112,8 @@ class AgentClient:
                     "stage": state.current_stage,
                     "event_type": _event.type,
                 })
+                if (_event.payload or {}).get("jd_id"):
+                    ensure_jd_context(state, _event, self.sessions.store)
                 new_state, result = await self.agent.turn(state, _event)
                 for entry in result.get("work_log", []):
                     await ws.send(json.dumps({
