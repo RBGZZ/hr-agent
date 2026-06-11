@@ -233,6 +233,18 @@ class CandidateStore:
             trace_entries = trace_entries[-limit:]
         return [deepcopy(trace) for trace in trace_entries]
 
+    def clear_runtime_state(self, cid: str) -> None:
+        self._stages.pop(cid, None)
+        self._scores.pop(cid, None)
+        self._conversation.pop(cid, None)
+        self._agent_snapshots.pop(cid, None)
+        self._agent_trace.pop(cid, None)
+        self._resume_submissions.pop(cid, None)
+        for key in [key for key in self._records if key[0] == cid]:
+            self._records.pop(key, None)
+        for key in [key for key in self._reports if key[0] == cid]:
+            self._reports.pop(key, None)
+
 
 _store: CandidateStore | None = None
 

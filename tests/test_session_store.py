@@ -81,3 +81,15 @@ def test_memory_tolerates_torn_tail(tmp_path):
     rows = store.read_memory("c1")
     assert len(rows) == 1   # torn tail skipped
 
+
+def test_delete_session_removes_candidate_directory(tmp_path):
+    store = SessionStore(root=tmp_path)
+    state = store.load_state("c1")
+    state.current_stage = "decide"
+    store.save_state(state)
+    store.append_memory("c1", {"role": "candidate", "content": "你好"})
+
+    store.delete_session("c1")
+
+    assert not (tmp_path / "c1").exists()
+

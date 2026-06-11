@@ -91,6 +91,17 @@ def test_test_bank_shows_current_bound_jd_at_top():
     assert "refreshBoundJd(cid)" in html
 
 
+def test_webui_exposes_persistent_session_state_and_reset_action():
+    html = _html()
+
+    assert 'id="resetSessionBtn"' in html
+    assert "async function resetSession" in html
+    assert 'fetch(`/api/candidates/${selCid}/session/reset`,{method:"POST"})' in html
+    assert "persistent_session" in html
+    assert "p.current_stage" in html
+    assert "delete lastTurnByCid[selCid]" in html
+
+
 def test_webui_contains_no_known_mojibake_fallback_text():
     html = _html()
 

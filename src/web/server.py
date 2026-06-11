@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse
 
 from config.loader import load_settings
 from config.logging_setup import get_logger, setup_logging
+from runtime.session_store import DEFAULT_STAGE, SessionStore
 from tools import get_tool_registry
 from tools.datastore import get_store
 from tools.interview_source import generate_mock_interview
@@ -45,6 +46,29 @@ def _get_tools():
     if _tools is None:
         _tools = get_tool_registry()
     return _tools
+
+
+def _session_store() -> SessionStore:
+    return SessionStore()
+
+
+def _persistent_session_view(cid: str) -> dict:
+    state = _session_store().load_state(cid)
+    has_history = bool(
+        state.conversation
+        or state.scores
+        or state.records
+        or state.resume
+        or state.pending
+        or state.current_stage != DEFAULT_STAGE
+    )
+    return {
+        "current_stage": state.current_stage,
+        "pending": state.pending,
+        "scores": state.scores,
+        "memory_count": len(state.conversation),
+        "has_history": has_history,
+    }
 
 
 async def _relay_to_agent(cid: str, event: dict) -> bool:
@@ -156,9 +180,17 @@ async def get_candidate_session(cid: str):
     return {
         "candidate_id": cid,
         "snapshot": store.get_agent_snapshot(cid),
+        "persistent_session": _persistent_session_view(cid),
         "conversation": store.get_conversation(cid, limit=100),
         "trace": store.get_agent_trace(cid, limit=100),
     }
+
+
+@app.post("/api/candidates/{cid}/session/reset")
+async def reset_candidate_session(cid: str):
+    get_store().clear_runtime_state(cid)
+    _session_store().delete_session(cid)
+    return {"status": "ok", "candidate_id": cid}
 
 
 @app.get("/api/jds")

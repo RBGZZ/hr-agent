@@ -199,6 +199,8 @@ body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-
         <div class="ses-row"><span class="ses-lbl">Stage</span><span class="ses-val"><span id="sesStage" class="stg">—</span></span></div>
         <div class="ses-row"><span class="ses-lbl">Scores</span><span class="ses-val" id="sesScores">—</span></div>
         <div class="ses-row"><span class="ses-lbl">Pending</span><span class="ses-pending" id="sesPending">—</span></div>
+        <div class="ses-row"><span class="ses-lbl">History</span><span class="ses-val" id="sesHistory">—</span></div>
+        <button id="resetSessionBtn" onclick="resetSession()" style="width:100%;margin-top:6px;padding:4px 6px;font-size:.65rem;background:var(--srf);border:1px solid var(--bd);color:var(--rd);border-radius:4px;cursor:pointer">重置候选人会话</button>
       </div>
 
       <!-- Human Gate -->
@@ -763,13 +765,24 @@ function addError(ev){
 async function refreshSession(cid=selCid){
   try{
     let s=lastTurnByCid[cid]||{};
+    let p={};
     if(!Object.keys(s).length){
       try{
         let r=await fetch(`/api/candidates/${cid}/session`);
         let data=r.ok?await r.json():{};
         if(cid!==selCid)return;
+        p=data.persistent_session||{};
         s=data.snapshot||{};
+        if(p.current_stage&&!s.stage)s={...s,stage:p.current_stage,pending:p.pending,scores:p.scores||{}};
         if(Object.keys(s).length)lastTurnByCid[cid]=s;
+      }catch(e){}
+    }else{
+      try{
+        let r=await fetch(`/api/candidates/${cid}/session`);
+        let data=r.ok?await r.json():{};
+        if(cid!==selCid)return;
+        p=data.persistent_session||{};
+        if(p.current_stage)s={...s,stage:s.stage||p.current_stage,pending:s.pending||p.pending,scores:s.scores||p.scores||{}};
       }catch(e){}
     }
     if(cid!==selCid)return;
@@ -779,6 +792,7 @@ async function refreshSession(cid=selCid){
     let sc=s.scores&&Object.keys(s.scores).length?Object.entries(s.scores).map(([k,v])=>k.split('_')[0]+':'+(v.score||v)).join(' '):'—';
     document.getElementById("sesScores").textContent=sc;
     document.getElementById("sesPending").textContent=s.pending||'—';
+    document.getElementById("sesHistory").textContent=p.has_history?`已有历史，记忆${p.memory_count||0}条`:'新会话';
 
     // Show/hide gate
     let gp=document.getElementById("gatePanel");
@@ -789,6 +803,18 @@ async function refreshSession(cid=selCid){
     refreshStageBadges();
     _updateIvPanel(s.stage, s.scores);
   }catch(e){}
+}
+
+async function resetSession(){
+  if(!selCid)return;
+  await fetch(`/api/candidates/${selCid}/session/reset`,{method:"POST"});
+  delete lastTurnByCid[selCid];
+  delete perCid[selCid];
+  document.getElementById("turnCards").innerHTML='<div class="trace-region-title">Turn Cards</div>';
+  document.getElementById("workLog").innerHTML='<div class="trace-region-title">Agent Work Log</div>';
+  document.getElementById("chatBody").innerHTML='<div style="text-align:center;color:var(--mu);padding:40px 20px"><div style="font-size:2.5rem">会话已重置</div><div style="font-size:.8rem;margin-top:8px">输入消息开始</div></div>';
+  refreshSession(selCid);
+  refreshStageBadges();
 }
 
 // ── Actions ──

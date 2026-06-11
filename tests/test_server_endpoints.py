@@ -371,3 +371,59 @@ def test_decision_endpoint_returns_503_when_agent_disconnected():
 
     assert resp.status_code == 503
     assert resp.json()["detail"] == "Agent not connected"
+
+
+def test_candidate_session_returns_persistent_agent_state(monkeypatch, tmp_path):
+    import web.server as server
+    from runtime.session_store import SessionState, SessionStore
+    from web.server import app
+
+    session_store = SessionStore(root=tmp_path)
+    state = SessionState(candidate_id="resume_persisted", current_stage="decide", pending="hr_decision")
+    state.scores["interview"] = {"score": 85}
+    session_store.save_state(state)
+    session_store.append_memory(
+        "resume_persisted",
+        {"role": "candidate", "content": "你好", "stage": "screen"},
+    )
+    monkeypatch.setattr(server, "_session_store", lambda: session_store)
+
+    client = TestClient(app)
+    resp = client.get("/api/candidates/resume_persisted/session")
+
+    assert resp.status_code == 200
+    persistent = resp.json()["persistent_session"]
+    assert persistent["current_stage"] == "decide"
+    assert persistent["pending"] == "hr_decision"
+    assert persistent["scores"]["interview"]["score"] == 85
+    assert persistent["memory_count"] == 1
+    assert persistent["has_history"] is True
+
+
+def test_reset_candidate_session_clears_persistent_and_platform_state(monkeypatch, tmp_path):
+    import web.server as server
+    from runtime.session_store import SessionState, SessionStore
+    from tools.datastore import get_store
+    from web.server import app
+
+    cid = "resume_reset_endpoint"
+    session_store = SessionStore(root=tmp_path)
+    state = SessionState(candidate_id=cid, current_stage="decide", pending="hr_decision")
+    session_store.save_state(state)
+    session_store.append_memory(cid, {"role": "candidate", "content": "你好", "stage": "screen"})
+    monkeypatch.setattr(server, "_session_store", lambda: session_store)
+
+    platform_store = get_store()
+    platform_store.append_conversation(cid, role="candidate", content="你好")
+    platform_store.save_agent_snapshot(cid, {"stage": "decide", "pending": "hr_decision"})
+    platform_store.append_agent_trace(cid, {"type": "turn_done", "stage": "decide"})
+
+    client = TestClient(app)
+    resp = client.post(f"/api/candidates/{cid}/session/reset")
+
+    assert resp.status_code == 200
+    assert resp.json() == {"status": "ok", "candidate_id": cid}
+    assert not (tmp_path / cid).exists()
+    assert platform_store.get_conversation(cid, limit=0) == []
+    assert platform_store.get_agent_snapshot(cid) == {}
+    assert platform_store.get_agent_trace(cid, limit=0) == []

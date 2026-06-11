@@ -4,6 +4,7 @@
 """
 import json
 import os
+import shutil
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 
@@ -71,6 +72,14 @@ class SessionStore:
     def append_memory(self, cid: str, entry: dict) -> None:
         with open(self._dir(cid) / "memory.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+    def delete_session(self, cid: str) -> None:
+        target = (self.root / cid).resolve()
+        root = self.root.resolve()
+        if root not in target.parents and target != root:
+            raise ValueError(f"Refusing to delete outside session root: {target}")
+        if target.exists():
+            shutil.rmtree(target)
 
     def read_memory(self, cid: str, since: int = 0) -> list[dict]:
         p = self._dir(cid) / "memory.jsonl"
