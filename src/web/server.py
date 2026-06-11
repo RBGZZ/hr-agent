@@ -385,6 +385,15 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
                 if not content.strip():
                     await send_event({"type": "error", "message": "请输入候选人消息"})
                     continue
+                store = get_store()
+                resolved_jd_id = store.get_candidate_jd_id(candidate_id)
+                supplied_jd_id = raw.get("jd_id", "")
+                if supplied_jd_id and resolved_jd_id and supplied_jd_id != resolved_jd_id:
+                    await send_event({
+                        "type": "error",
+                        "message": f"jd_id mismatch: candidate is bound to {resolved_jd_id}",
+                    })
+                    continue
                 logger.info(
                     f"hr_input candidate={candidate_id}",
                     extra={
@@ -393,11 +402,12 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
                         "content_preview": content[:200],
                     },
                 )
-                get_store().append_conversation(
+                store.append_conversation(
                     candidate_id,
                     role="candidate",
                     content=content,
                     source="webui",
+                    meta={"jd_id": resolved_jd_id} if resolved_jd_id else {},
                 )
                 await send_event({
                     "type": "hr_echo",
@@ -410,7 +420,7 @@ async def ws_chat(ws: WebSocket, candidate_id: str):
                     {
                         "type": "candidate_msg",
                         "cid": candidate_id,
-                        "payload": {"text": content},
+                        "payload": {"text": content, "jd_id": resolved_jd_id},
                     },
                 )
                 if not relayed:

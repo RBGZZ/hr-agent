@@ -415,3 +415,74 @@ def test_agent_client_turn_done_previews_large_tool_call_arguments():
     assert previewed[0]["arguments"]["truncated"] is True
     assert len(previewed[0]["arguments"]["preview"]) == 100
     assert tool_calls[0]["arguments"] == {"content": "x" * 1300}
+
+
+@pytest.mark.asyncio
+async def test_candidate_msg_relay_includes_bound_jd_id():
+    from web.server import app
+
+    client = TestClient(app)
+
+    def agent_side():
+        with client.websocket_connect("/ws/agent") as agent_ws:
+            data = agent_ws.receive_json()
+            assert data["type"] == "candidate_msg"
+            assert data["cid"] == "resume_01"
+            assert data["payload"]["text"] == "我想了解这个岗位"
+            assert data["payload"]["jd_id"] == "jd_01"
+
+    def webui_side():
+        with client.websocket_connect("/ws/chat/resume_01") as webui_ws:
+            webui_ws.send_json({"type": "hr_input", "content": "我想了解这个岗位"})
+            echo = webui_ws.receive_json()
+            assert echo["type"] == "hr_echo"
+
+    agent_task = asyncio.create_task(_run_ws(agent_side))
+    await asyncio.sleep(0.2)
+    await _run_ws(webui_side)
+    await agent_task
+
+
+@pytest.mark.asyncio
+async def test_candidate_msg_relay_accepts_matching_client_jd_id():
+    from web.server import app
+
+    client = TestClient(app)
+
+    def agent_side():
+        with client.websocket_connect("/ws/agent") as agent_ws:
+            data = agent_ws.receive_json()
+            assert data["payload"]["jd_id"] == "jd_01"
+
+    def webui_side():
+        with client.websocket_connect("/ws/chat/resume_01") as webui_ws:
+            webui_ws.send_json({"type": "hr_input", "content": "你好", "jd_id": "jd_01"})
+            assert webui_ws.receive_json()["type"] == "hr_echo"
+
+    agent_task = asyncio.create_task(_run_ws(agent_side))
+    await asyncio.sleep(0.2)
+    await _run_ws(webui_side)
+    await agent_task
+
+
+@pytest.mark.asyncio
+async def test_candidate_msg_relay_rejects_mismatched_client_jd_id(monkeypatch):
+    import web.server as server
+    from web.server import app
+
+    relayed = []
+
+    async def fake_relay(cid, event):
+        relayed.append((cid, event))
+        return True
+
+    monkeypatch.setattr(server, "_relay_to_agent", fake_relay)
+
+    client = TestClient(app)
+    with client.websocket_connect("/ws/chat/resume_01") as webui_ws:
+        webui_ws.send_json({"type": "hr_input", "content": "你好", "jd_id": "jd_02"})
+        error = webui_ws.receive_json()
+
+    assert error["type"] == "error"
+    assert "jd_id" in error["message"]
+    assert relayed == []
