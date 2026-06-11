@@ -101,6 +101,10 @@ body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-
 .tb-name{font-weight:700}.tb-prof{color:var(--mu);font-size:.65rem}
 .tb-detail{display:none;margin-top:4px;font-size:.65rem;line-height:1.6}
 .tb-detail.open{display:block}
+.jd-focus{border:1px solid var(--bd);border-radius:6px;padding:8px;margin-bottom:8px;background:var(--srf)}
+.jd-focus-h{font-size:.68rem;font-weight:700;color:var(--ac);margin-bottom:5px}
+.jd-focus-title{font-size:.76rem;font-weight:700;margin-bottom:3px}
+.jd-focus-meta,.jd-focus-req{font-size:.62rem;color:var(--mu);line-height:1.45}
 
 /* Toast */
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--rd);color:#fff;padding:8px 16px;border-radius:8px;font-size:.75rem;font-weight:700;z-index:999;animation:fi .3s;opacity:0;transition:opacity .3s}
@@ -204,6 +208,11 @@ body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-
           <button class="gate-offer" onclick="hrDecide('offer')">🟢 发 Offer</button>
           <button class="gate-reject" onclick="hrDecide('reject')">🔴 发拒信</button>
         </div>
+      </div>
+
+      <div class="jd-focus" id="jdFocus">
+        <div class="jd-focus-h">当前JD</div>
+        <div id="jdFocusBody" class="jd-focus-meta">未选择候选人</div>
       </div>
 
       <details class="tb-c" open>
@@ -497,6 +506,23 @@ async function refreshStageBadges(cs){
   });
 }
 
+async function refreshBoundJd(cid=selCid){
+  let body=document.getElementById("jdFocusBody");if(!body)return;
+  if(!cid){body.textContent="未选择候选人";return}
+  try{
+    let cs=await (await fetch("/api/candidates")).json();
+    let c=(cs||[]).find(x=>x.id===cid)||{};
+    let jdId=c.jd_id||"";
+    if(!jdId){body.textContent="未绑定JD";return}
+    let jd=await (await fetch(`/api/jds/${jdId}`)).json();
+    let salary=jd.salary_range?`${jd.salary_range.min||"?"}-${jd.salary_range.max||"?"}K`:"薪资待定";
+    let skills=(jd.requirements?.must_have_skills||[]).slice(0,4).map(s=>s.name||s).join("、");
+    body.innerHTML=`<div class="jd-focus-title">${esc(jd.title||c.jd_title||jdId)}</div><div class="jd-focus-meta">${esc(jd.location||"")} / ${esc(jd.department||"")} / ${esc(salary)}</div><div class="jd-focus-req">${skills?`核心要求：${esc(skills)}`:"核心要求待补充"}</div>`;
+  }catch(e){
+    body.textContent="JD信息加载失败";
+  }
+}
+
 // C2: Per-candidate session isolation
 const perCid={};
 function _eventCid(ev){return ev.cid||ev.candidate_id||""}
@@ -556,6 +582,7 @@ async function pickCandidate(cid){
   connect();
   document.querySelectorAll(".tb-item").forEach(e=>e.classList.remove("sel"));
   let el=document.getElementById("tbi-"+cid);if(el)el.classList.add("sel");
+  refreshBoundJd(cid);
   refreshSession();
 }
 

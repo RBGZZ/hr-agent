@@ -81,6 +81,16 @@ def test_candidate_select_change_uses_pick_candidate_for_isolation():
     assert '$cs.addEventListener("change",e=>pickCandidate(e.target.value))' in html
 
 
+def test_test_bank_shows_current_bound_jd_at_top():
+    html = _html()
+
+    assert 'id="jdFocus"' in html
+    assert 'id="jdFocusBody"' in html
+    assert "async function refreshBoundJd" in html
+    assert 'fetch(`/api/jds/${jdId}`)' in html
+    assert "refreshBoundJd(cid)" in html
+
+
 def test_webui_contains_no_known_mojibake_fallback_text():
     html = _html()
 
